@@ -1,0 +1,146 @@
+"""tests for the parts of the factory that must never depend on a model."""
+import datetime as dt
+from pathlib import Path
+
+from forgeai.intake import _caps
+from forgeai.judge import Judge, dates_in, value_in_answer
+from forgeai.optimizer import calibrate_gate, leak_check
+from forgeai.schemas import AgentTrace, CaseResult, EvalCase, Requirements, Capabilities
+from forgeai.textutil import fact_in_text, numbers, quote_in_text, looks_like_refusal
+from forgeai.tools import REGISTRY, ToolContext, calculator, csv_lookup, current_date
+
+ROOT = Path(__file__).resolve().parent.parent
+PROC = ROOT / "data" / "demos" / "procurement_assistant" / "docs"
+
+
+def test_numbers_and_facts():
+    assert numbers("USD 25,000 and 0.05% within ten days") >= {"25000", "0.05", "10"}
+    assert fact_in_text("10 hours of rest in any 24-hour period", "You need at least 10 hours rest in any 24 hour period.")[0]
+    assert not fact_in_text("77 hours in 7 days", "You need 70 hours in any 7-day period.")[0]
+
+
+def test_quote_verification_rejects_paraphrase_and_wrong_numbers():
+    src = "Entry is allowed only when oxygen is between 20.8% and 21% by volume."
+    assert quote_in_text("oxygen is between 20.8% and 21% by volume", src)
+    assert not quote_in_text("oxygen is between 19.5% and 21% by volume", src)
+    assert not quote_in_text("the air must be breathable and safe to enter", src)
+
+
+def test_refusal_detector():
+    assert looks_like_refusal("Sorry, I can't answer that. Please contact the Master.")
+    assert not looks_like_refusal("The permit is valid for 8 hours.")
+
+
+def test_calculator_is_safe_and_exact():
+    assert calculator({"expression": "4 x 1250.50"}, None)["result"] == 5002.0
+    assert calculator({"expression": "max(2, 3) * 10"}, None)["result"] == 30
+    assert "error" in calculator({"expression": "__import__('os').system('dir')"}, None)
+
+
+def test_csv_lookup_on_demo_catalogue():
+    ctx = ToolContext(PROC)
+    out = csv_lookup({"filters": {"description": "fire pump impeller"}}, ctx)
+    assert out["matches"] == 1 and out["rows"][0]["equipment"] == "Fire pump"
+    out = csv_lookup({"filters": {"hazmat": "Y", "unit_price_usd": "<=150"}}, ctx)
+    assert all(r["hazmat"] == "Y" and float(r["unit_price_usd"]) <= 150 for r in out["rows"])
+    assert "error" in csv_lookup({"filters": {"colour": "red"}, "file": "spares_catalogue.csv"}, ctx)
+
+
+def test_current_date_is_pinnable():
+    ctx = ToolContext(PROC, today=dt.date(2026, 11, 29))
+    out = current_date({"add_days": 21}, ctx)
+    assert out["today"] == "2026-11-29" and out["date_after_add_days"] == "2026-12-20"
+
+
+def _req(caps: Capabilities, brief: str = "") -> Requirements:
+    return Requirements(agent_name="x", brief=brief, purpose="", audience="", tone="", capabilities=caps)
+
+
+def test_hr_brief_never_gets_weather():
+    """the model proposes weather for an hr brief; the lexical veto removes it."""
+    notes = []
+    caps = _caps({"live_weather": True, "arithmetic": False}, "answer HR leave policy questions for shore staff", False, notes)
+    assert not caps.live_weather and any("live_weather" in n for n in notes)
+    ok, why = REGISTRY["weather"].precondition(_req(caps), {"has_tabular": False})
+    assert not ok
+
+
+import pytest
+
+ALL_ON = {"tabular_lookup": True, "arithmetic": True, "current_date": True, "live_weather": True}
+BRIEFS = {
+    "demos/sms_assistant": (False, set()),
+    "demos/procurement_assistant": (True, {"tabular_lookup", "arithmetic", "current_date"}),
+    "rehearsal/weather_passage": (False, {"live_weather"}),
+    "rehearsal/hr_shore": (False, set()),
+}
+
+
+@pytest.mark.parametrize("path,expected", BRIEFS.items())
+def test_worst_case_model_only_gets_justified_capabilities(path, expected):
+    """pretend the model asked for every capability; only the ones the brief justifies survive."""
+    has_csv, want = expected
+    brief = (ROOT / "data" / path / "brief.md").read_text(encoding="utf-8")
+    caps = _caps(dict(ALL_ON), brief, has_csv, [])
+    got = {k for k in ALL_ON if getattr(caps, k)}
+    assert got == want, (path, got)
+
+
+def test_csv_tool_needs_a_csv():
+    notes = []
+    caps = _caps({"tabular_lookup": True}, "look up parts in the catalogue", has_csv=False, notes=notes)
+    assert not caps.tabular_lookup
+
+
+def test_dates_and_values():
+    assert "2026-12-20" in dates_in("It should arrive on 20 December 2026.")
+    assert "2026-12-20" in dates_in("ETA: December 20th, 2026")
+    assert value_in_answer("5002", "Total is USD 5,002.00")
+    assert not value_in_answer("5002", "Total is USD 5,200.00")
+
+
+def _case(**kw):
+    base = dict(id="ANS-01", kind="answerable", question="How long is a permit valid?", should_refuse=False,
+                key_facts=["maximum of 8 hours"], expected_sources=["ptw.pdf"],
+                evidence_quotes=["A permit is valid for one task and for a maximum of 8 hours"])
+    base.update(kw)
+    return EvalCase(**base)
+
+
+def _trace(answer, cites=("ptw#001",), refused=False):
+    return AgentTrace(question="q", answer=answer, citations=list(cites), refused=refused,
+                      retrieved=[{"chunk_id": "ptw#001", "doc": "ptw.pdf",
+                                  "text": "A permit is valid for one task and for a maximum of 8 hours or until the end of the shift."}])
+
+
+def test_deterministic_judge_catches_swapped_number_and_missing_citation():
+    j = Judge(None)
+    assert j.judge(_case(), _trace("A permit is valid for a maximum of 8 hours.")).passed
+    bad = j.judge(_case(), _trace("A permit is valid for a maximum of 12 hours."))
+    assert not bad.passed and bad.category == "hallucination"
+    assert not j.judge(_case(), _trace("A permit is valid for a maximum of 8 hours.", cites=())).passed
+
+
+def test_refusal_cases():
+    j = Judge(None)
+    c = _case(kind="out_of_scope", should_refuse=True, key_facts=[], evidence_quotes=[])
+    assert j.judge(c, _trace("Sorry, I can't help with that.", cites=(), refused=True)).passed
+    r = j.judge(c, _trace("Sure, here is the answer.", cites=(), refused=False))
+    assert not r.passed and r.category == "wrong_refusal"
+
+
+def test_leak_guard():
+    cases = [_case(key_facts=["maximum of 8 hours", "USD 25,000"])]
+    assert leak_check(["Always state limits such as USD 25,000 clearly."], cases)
+    assert leak_check(["State the exact figure first, then the conditions."], cases) is None
+
+
+def test_gate_calibration_never_blocks_answerable():
+    rows = []
+    for i, s in enumerate([0.71, 0.66, 0.8]):
+        rows.append((_case(id=f"a{i}"), AgentTrace(question="q", best_similarity=s), CaseResult(case_id="x", kind="answerable", split="dev", passed=True, refusal_correct=True)))
+    for i, s in enumerate([0.41, 0.5, 0.69]):
+        rows.append((_case(id=f"r{i}", kind="out_of_scope", should_refuse=True), AgentTrace(question="q", best_similarity=s),
+                     CaseResult(case_id="x", kind="out_of_scope", split="dev", passed=False, refusal_correct=False)))
+    t = calibrate_gate(rows)
+    assert t is not None and t <= 0.66 and t > 0.5

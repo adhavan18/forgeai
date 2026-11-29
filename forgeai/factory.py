@@ -1,0 +1,237 @@
+"""the whole pipeline, end to end, writing every intermediate artifact to the run folder."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import time
+from pathlib import Path
+from typing import Callable, Optional
+
+import yaml
+
+from . import intake as intake_mod
+from .docs import inventory, load_folder
+from .evalgen import generate_evals
+from .generator import generate
+from .judge import Judge, judge_reliability
+from .llm import LLM, USAGE
+from .optimizer import evaluate, optimize, scorecard
+from .report import build_report
+from .runtime import save_definition
+from .schemas import Clarification, EvalCase, Requirements
+
+
+def _w(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix in (".yaml", ".yml"):
+        path.write_text(yaml.safe_dump(obj, sort_keys=False, allow_unicode=True, width=110), encoding="utf-8")
+    elif path.suffix == ".jsonl":
+        path.write_text("\n".join(json.dumps(o, ensure_ascii=False) for o in obj) + "\n", encoding="utf-8")
+    else:
+        path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+
+
+def answers_from_file(path: Optional[Path]):
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) if path else None
+
+    def fn(i: int, c: Clarification) -> Optional[str]:
+        if data is None:
+            return None
+        if isinstance(data, list):
+            return str(data[i]) if i < len(data) and data[i] else None
+        if isinstance(data, dict):
+            for k, v in data.items():      # match on a keyword in the question, else by position
+                if str(k).lower() in c.question.lower():
+                    return str(v)
+            return str(data.get(i + 1) or data.get(f"q{i + 1}") or "") or None
+        return None
+    return fn
+
+
+def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optional[Path] = None, interactive: bool = False,
+                checkpoint: bool = False, styles: Optional[list[str]] = None, max_iter: int = 3,
+                budget: int = 2_000_000, force: bool = False, today: Optional[dt.date] = None,
+                judge_audit_cases: int = 5, log: Callable[[str], None] = print) -> int:
+    t0 = time.time()
+    out.mkdir(parents=True, exist_ok=True)
+    USAGE.budget_tokens = budget
+    today = today or dt.date.today()
+    builder, agent_llm, judge_llm = LLM("builder"), LLM("agent"), LLM("judge")
+    log(f"models: builder={builder.spec} agent={agent_llm.spec} judge={judge_llm.spec}")
+    brief = brief_path.read_text(encoding="utf-8").strip()
+    docs = load_folder(docs_dir)
+    if not docs:
+        raise SystemExit(f"no readable documents in {docs_dir}")
+    inv = inventory(docs)
+    _w(out / "00_inventory.json", inv)
+    log(f"loaded {len(docs)} documents, {inv['total_words']} words")
+    manifest = {"brief": str(brief_path), "docs": str(docs_dir), "today": today.isoformat(),
+                "models": {"builder": builder.spec, "agent": agent_llm.spec, "judge": judge_llm.spec},
+                "doc_hashes": {d.name: d.sha for d in docs}, "started": dt.datetime.now().isoformat(timespec="seconds")}
+
+    # 1-2. intake + groundability -------------------------------------------------------
+    answer_fn = intake_mod.interactive_answer if interactive else answers_from_file(answers)
+    req, intake_dbg = intake_mod.run_intake(brief, docs, builder, answer_fn, log)
+    _w(out / "01_intake_catalogue.json", intake_dbg)
+    req = intake_mod.groundability(req, docs, judge_llm, log)
+    if checkpoint:
+        req = intake_mod.human_checkpoint(req, out / "01_requirements.yaml")
+    else:
+        req.approved_by = "auto"
+        intake_mod.show_requirements(req)
+    _w(out / "01_requirements.yaml", req.model_dump(mode="json"))
+    if req.groundability_verdict == "blocked" and not force:
+        msg = ("# ForgeAI refused to build this agent\n\nThe groundability guard found that the documents cannot support "
+               "most of what the brief asks for. Building anyway would produce an agent that either refuses everything "
+               "or hallucinates the gap away.\n\n## Gaps\n" + "\n".join(f"- {g}" for g in req.gaps) +
+               "\n\nRe-run with more documents, a narrower brief, or `--force`.\n")
+        (out / "REPORT.md").write_text(msg, encoding="utf-8")
+        log("BLOCKED by groundability guard (see REPORT.md)")
+        return 2
+
+    # 3. generate (one definition per prompt style) ------------------------------------
+    kdir = os.path.relpath(docs_dir.resolve(), out.resolve())
+    cands = generate(req, docs, kdir, builder, styles=styles or ["strict"], log=log)
+    for d in cands:
+        save_definition(d, out / "02_candidates" / f"agent_{d.provenance['prompt_style']}.yaml")
+
+    # 4. evals -----------------------------------------------------------------------
+    cases, audit = generate_evals(req, docs, cands[0], builder, judge_llm, today=today, log=log)
+    _w(out / "03_evals.jsonl", [c.model_dump() for c in cases])
+    _w(out / "03_eval_audit.json", audit)
+
+    # 5. judge + judge self-test ------------------------------------------------------
+    judge = Judge(judge_llm)
+    reliability = judge_reliability(cases, judge, {"deterministic_only": Judge(None),
+                                                   "llm_only": Judge(judge_llm, use_deterministic=False)},
+                                    log, max_cases=judge_audit_cases)
+    _w(out / "04_judge_reliability.json", reliability)
+
+    # prompt tournament on dev -------------------------------------------------------------
+    dev = [c for c in cases if c.split == "dev"]
+    tournament = []
+    best = cands[0]
+    if len(cands) > 1:
+        scored = []
+        for d in cands:
+            rows = evaluate(d, dev, agent_llm, judge, out, today, stage="tournament")
+            sc = scorecard(rows, 0, d.provenance["prompt_style"], "dev")
+            scored.append((sc.pass_rate, -sc.hallucination_rate, sc.mean_fact_recall, d, sc))
+            log(f"tournament: {d.provenance['prompt_style']} dev pass {sc.pass_rate:.2f} halluc {sc.hallucination_rate:.2f}")
+        scored.sort(key=lambda x: x[:3], reverse=True)
+        best = scored[0][3]
+        for s in scored:
+            tournament.append({"style": s[3].provenance["prompt_style"], **{k: getattr(s[4], k) for k in (
+                "pass_rate", "hallucination_rate", "refusal_accuracy", "mean_fact_recall")}, "winner": s[3] is best})
+        _w(out / "02_tournament.json", tournament)
+
+    # 6. critic-optimizer -----------------------------------------------------------------
+    opt = optimize(best, cases, agent_llm, judge, builder, out, out / "05_iterations", today, max_iter=max_iter, log=log)
+    final = opt["definition"]
+    final.provenance.update({"requirements_sha": str(hash(req.model_dump_json()))[-10:], "built": manifest["started"],
+                             "agent_model": agent_llm.spec})
+    save_definition(final, out / "agent.yaml")
+    _w(out / "06_changelog.json", opt["patches"])
+    _w(out / "scorecard.json", {"dev_iterations": opt["scorecards"], "holdout": opt["holdout"], "final_all": opt["final_all"],
+                                "stop_reason": opt["stop_reason"], "tournament": tournament})
+
+    # 7. report ------------------------------------------------------------------------
+    usage = USAGE.as_dict()
+    _w(out / "usage.json", usage)
+    manifest["finished"] = dt.datetime.now().isoformat(timespec="seconds")
+    manifest["wall_seconds"] = round(time.time() - t0, 1)
+    _w(out / "run_manifest.json", manifest)
+    (out / "REPORT.md").write_text(build_report(req, final, opt, audit, reliability, tournament, usage, manifest), encoding="utf-8")
+    log(f"done in {manifest['wall_seconds']}s -> {out / 'REPORT.md'}")
+    return 0
+
+
+def run_compare(run: Path, other: Path, out_md: Path, today: Optional[dt.date] = None,
+                log: Callable[[str], None] = print) -> int:
+    """score another agent definition (e.g. hand-written) on a run's full eval set, next to the factory's agent."""
+    from .runtime import load_definition
+    from .judge import Judge
+    agent_llm, judge_llm = LLM("agent"), LLM("judge")
+    manifest = json.loads((run / "run_manifest.json").read_text(encoding="utf-8"))
+    today = today or dt.date.fromisoformat(manifest["today"])
+    cases = [EvalCase.model_validate(json.loads(l)) for l in (run / "03_evals.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    judge = Judge(judge_llm)
+    factory_def = load_definition(run / "agent.yaml")
+    other_def = load_definition(other)
+    rows_f = evaluate(factory_def, cases, agent_llm, judge, run, today, stage="compare_factory")
+    rows_o = evaluate(other_def, cases, agent_llm, judge, other.parent, today, stage="compare_other")
+    sf, so = scorecard(rows_f, 0, "factory", "all"), scorecard(rows_o, 0, other_def.name, "all")
+    L = [f"# factory vs {other_def.name}\n",
+         f"same eval set ({len(cases)} cases from `{run / '03_evals.jsonl'}`), same agent model `{agent_llm.spec}`, "
+         f"same judge `{judge_llm.spec}`. only the agent definition differs.\n",
+         "| | factory | " + other_def.name + " |", "|---|---|---|"]
+    for k, lab in [("pass_rate", "pass rate"), ("hallucination_rate", "hallucination rate"), ("refusal_accuracy", "refusal accuracy"),
+                   ("mean_fact_recall", "mean fact recall"), ("retrieval_recall", "retrieval recall")]:
+        L.append(f"| {lab} | {getattr(sf, k):.0%} | {getattr(so, k):.0%} |")
+    L.append(f"| 95% CI on pass rate | {sf.ci95[0]:.0%}-{sf.ci95[1]:.0%} | {so.ci95[0]:.0%}-{so.ci95[1]:.0%} |\n")
+    L.append("## by kind\n\n| kind | factory | " + other_def.name + " |\n|---|---|---|")
+    for kind in sorted(set(sf.by_kind) | set(so.by_kind)):
+        a, b = sf.by_kind.get(kind, {}), so.by_kind.get(kind, {})
+        L.append(f"| {kind} | {a.get('passed', 0)}/{a.get('n', 0)} | {b.get('passed', 0)}/{b.get('n', 0)} |")
+    fwin = [(c, rf, ro) for (c, _, rf), (_, _, ro) in zip(rows_f, rows_o) if rf.passed and not ro.passed]
+    owin = [(c, rf, ro) for (c, _, rf), (_, _, ro) in zip(rows_f, rows_o) if ro.passed and not rf.passed]
+    L.append(f"\n## where the factory wins ({len(fwin)})\n")
+    L += [f"- **{c.id}** ({c.kind}) {c.question}  \n  hand-written failed as {ro.category}/{ro.subcategory}" for c, rf, ro in fwin]
+    L.append(f"\n## where the hand-written agent wins ({len(owin)})\n")
+    L += [f"- **{c.id}** ({c.kind}) {c.question}  \n  factory failed as {rf.category}/{rf.subcategory}" for c, rf, ro in owin]
+    L.append("\nboth agents fail the rest, or both pass them. a caveat: the eval set was generated by the factory, which "
+             "could favour the factory's own framing. i read every case where they disagree to check for that.")
+    out_md.write_text("\n".join(L) + "\n", encoding="utf-8")
+    _w(out_md.with_suffix(".json"), {"factory": sf.model_dump(), "other": so.model_dump(),
+                                    "factory_wins": [c.id for c, _, _ in fwin], "other_wins": [c.id for c, _, _ in owin]})
+    log(f"compare: factory {sf.pass_rate:.0%} vs {other_def.name} {so.pass_rate:.0%} -> {out_md}")
+    return 0
+
+
+def run_regression(old_run: Path, new_docs: Path, out: Path, today: Optional[dt.date] = None,
+                   log: Callable[[str], None] = print) -> int:
+    """documents changed: regenerate the agent from the SAME approved requirements, re-run the OLD eval set,
+    and report which cases flipped."""
+    from .docs import load_folder
+    from .intake import groundability
+    out.mkdir(parents=True, exist_ok=True)
+    builder, agent_llm, judge_llm = LLM("builder"), LLM("agent"), LLM("judge")
+    req = Requirements.model_validate(yaml.safe_load((old_run / "01_requirements.yaml").read_text(encoding="utf-8")))
+    for t in req.must_answer:
+        t.status, t.evidence = "unchecked", []
+    old_gaps = list(req.gaps)
+    req.gaps = []
+    docs = load_folder(new_docs)
+    req = groundability(req, docs, judge_llm, log)
+    kdir = os.path.relpath(new_docs.resolve(), out.resolve())
+    defn = generate(req, docs, kdir, builder, log=log)[0]
+    save_definition(defn, out / "agent.yaml")
+    cases = [EvalCase.model_validate(json.loads(l)) for l in (old_run / "03_evals.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    judge = Judge(judge_llm)
+    rows = evaluate(defn, cases, agent_llm, judge, out, today or dt.date.today(), stage="regression")
+    old = {}
+    for f in ("final_dev.jsonl", "final_holdout.jsonl"):
+        p = old_run / "05_iterations" / f
+        if p.exists():
+            for l in p.read_text(encoding="utf-8").splitlines():
+                o = json.loads(l)
+                old[o["case"]["id"]] = o["result"]["passed"]
+    broke = [(c, tr, r) for c, tr, r in rows if old.get(c.id) and not r.passed]
+    fixed = [(c, tr, r) for c, tr, r in rows if old.get(c.id) is False and r.passed]
+    sc = scorecard(rows, 0, "regression", "all")
+    L = [f"# Regression report: {req.agent_name}\n", f"old run: `{old_run}`; new documents: `{new_docs}`\n",
+         f"old eval set re-run against the regenerated agent: **{sc.passed}/{sc.n} pass ({sc.pass_rate:.0%})**\n",
+         f"groundability gaps before: {old_gaps or 'none'}  \ngaps now: {req.gaps or 'none'}\n",
+         f"## Broke ({len(broke)})"]
+    for c, tr, r in broke:
+        L.append(f"- **{c.id}** {c.question}  \n  now: {r.category}/{r.subcategory}; answer: {tr.answer[:200]}  \n"
+                 f"  expected facts: {c.key_facts}; missing: {r.facts_missing}")
+    L.append(f"\n## Newly passing ({len(fixed)})")
+    L += [f"- {c.id} {c.question}" for c, _, _ in fixed]
+    L.append("\nnote: a case can 'break' because the documents now legitimately say something different. those need a human "
+             "to decide whether the old expected answer or the new document is right.")
+    (out / "REGRESSION.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    _w(out / "regression_results.jsonl", [{"case": c.model_dump(), "result": r.model_dump()} for c, _, r in rows])
+    log(f"regression: {len(broke)} broke, {len(fixed)} fixed -> {out / 'REGRESSION.md'}")
+    return 0

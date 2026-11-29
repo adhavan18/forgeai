@@ -1,0 +1,1 @@
+Deck officers want an assistant that explains our heavy weather and passage planning guidance, and that can check the live wind and weather forecast for the next port of call so they can decide if heavy weather precautions are needed.

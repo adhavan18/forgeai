@@ -1,0 +1,342 @@
+"""one client for every openai-compatible endpoint (ollama, groq, cerebras, openrouter, gemini).
+
+things a small open model gets wrong that this layer absorbs:
+- json wrapped in prose / code fences / <think> blocks -> extracted
+- json that doesn't match the schema -> one targeted repair round with the validation error
+- rate limits on free tiers -> retry with backoff
+every call is cached on disk (so re-running a stage is free and deterministic) and counted
+against a per-run token budget.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional, Type, TypeVar
+
+import httpx
+from pydantic import BaseModel, ValidationError
+
+ROOT = Path(__file__).resolve().parent.parent
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+except Exception:  # pragma: no cover
+    pass
+
+PROVIDERS = {
+    "ollama": ("http://localhost:11434/v1", None),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
+    "cerebras": ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
+}
+
+# preference lists per provider: small open models first. the judge is deliberately taken
+# from a different model family than the agent, to blunt self-preference bias.
+PREFERRED = {
+    # free-tier limits are per model (8k tokens/min, 1k requests/day), so the three roles use three models
+    "groq": {"agent": ["openai/gpt-oss-20b", "llama-3.1-8b-instant"],
+             "builder": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+             "judge": ["qwen/qwen3.8-27b", "qwen/qwen3-32b", "openai/gpt-oss-120b"]},
+    "cerebras": {"agent": ["llama3.1-8b"], "judge": ["qwen-3-32b", "gpt-oss-120b"]},
+    "ollama": {"agent": ["qwen2.5:3b-instruct", "qwen2.5:7b-instruct"], "judge": ["llama3.2:3b", "llama3.1:8b"]},
+    "openrouter": {"agent": ["meta-llama/llama-3.1-8b-instruct"], "judge": ["qwen/qwen-2.5-7b-instruct"]},
+    "gemini": {"agent": ["gemma-3-12b-it"], "judge": ["gemma-3-27b-it"]},
+}
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+@dataclass
+class StageStats:
+    calls: int = 0
+    cache_hits: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    latency_s: float = 0.0
+    json_repairs: int = 0
+    json_failures: int = 0
+
+
+@dataclass
+class Usage:
+    budget_tokens: int = 2_000_000
+    stages: dict[str, StageStats] = field(default_factory=dict)
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def stage(self, name: str) -> StageStats:
+        with self._lock:
+            return self.stages.setdefault(name, StageStats())
+
+    @property
+    def spent(self) -> int:
+        return sum(s.prompt_tokens + s.completion_tokens for s in self.stages.values())
+
+    def as_dict(self) -> dict[str, Any]:
+        out = {k: vars(v).copy() for k, v in self.stages.items()}
+        out["_total"] = {
+            "tokens": self.spent,
+            "budget_tokens": self.budget_tokens,
+            "calls": sum(s.calls for s in self.stages.values()),
+            "cache_hits": sum(s.cache_hits for s in self.stages.values()),
+            "latency_s": round(sum(s.latency_s for s in self.stages.values()), 1),
+            "json_repairs": sum(s.json_repairs for s in self.stages.values()),
+        }
+        return out
+
+
+USAGE = Usage()
+
+
+def _parse_spec(spec: str) -> tuple[str, str]:
+    provider, _, model = spec.partition(":")
+    if provider not in PROVIDERS or not model:
+        raise ValueError(f"model spec must look like 'provider:model', got {spec!r}")
+    return provider, model
+
+
+def available_providers() -> list[str]:
+    out = []
+    for name, (_, key) in PROVIDERS.items():
+        if key is None:
+            try:
+                httpx.get("http://localhost:11434/api/tags", timeout=1.5).raise_for_status()
+                out.append(name)
+            except Exception:
+                pass
+        elif os.getenv(key):
+            out.append(name)
+    return out
+
+
+def _list_models(provider: str) -> list[str]:
+    base, key = PROVIDERS[provider]
+    headers = {"Authorization": f"Bearer {os.getenv(key)}"} if key else {}
+    try:
+        r = httpx.get(f"{base}/models", headers=headers, timeout=10)
+        r.raise_for_status()
+        return [m["id"].removeprefix("models/") for m in r.json().get("data", [])]
+    except Exception:
+        return []
+
+
+def resolve_role(role: str) -> str:
+    """FORGE_<ROLE>_MODEL wins; otherwise pick from the first available provider."""
+    env = os.getenv(f"FORGE_{role.upper()}_MODEL")
+    if env:
+        return env
+    order = [p for p in ("groq", "cerebras", "openrouter", "gemini", "ollama") if p in available_providers()]
+    if not order:
+        raise LLMError("no llm provider available: start ollama or put an api key in .env (see README)")
+    for p in order:
+        models = _list_models(p)
+        pref_role = role if role in PREFERRED[p] else ("agent" if role == "builder" else "judge")
+        for m in PREFERRED[p][pref_role]:
+            if not models or m in models:
+                return f"{p}:{m}"
+    p = order[0]
+    return f"{p}:{PREFERRED[p]['agent' if role != 'judge' else 'judge'][0]}"
+
+
+class Cache:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.db.execute("create table if not exists c (k text primary key, v text)")
+        self.lock = threading.Lock()
+
+    def get(self, k: str) -> Optional[dict]:
+        with self.lock:
+            row = self.db.execute("select v from c where k=?", (k,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def put(self, k: str, v: dict) -> None:
+        with self.lock:
+            self.db.execute("insert or replace into c values (?,?)", (k, json.dumps(v)))
+            self.db.commit()
+
+
+CACHE = Cache(Path(os.getenv("FORGE_CACHE", ROOT / ".cache" / "llm.sqlite")))
+_THINK = re.compile(r"<think>.*?</think>", re.S)
+
+
+class LLM:
+    """a model bound to a role (builder / agent / judge)."""
+
+    def __init__(self, role: str, spec: Optional[str] = None):
+        self.role = role
+        self.spec = spec or resolve_role(role)
+        self.provider, self.model = _parse_spec(self.spec)
+        base, key = PROVIDERS[self.provider]
+        self.base = base
+        self.headers = {"Authorization": f"Bearer {os.getenv(key)}"} if key else {}
+        self.client = httpx.Client(timeout=httpx.Timeout(300.0, connect=10.0))
+
+    def __repr__(self) -> str:
+        return f"LLM({self.role}={self.spec})"
+
+    # -------------------------------------------------------------- raw chat
+    def chat(self, messages: list[dict], *, stage: str, temperature: float = 0.0,
+             json_mode: bool = False, max_tokens: int = 1200, seed: int = 7) -> str:
+        st = USAGE.stage(stage)
+        key_src = json.dumps([self.spec, messages, temperature, json_mode, max_tokens, seed], sort_keys=True)
+        key = hashlib.sha256(key_src.encode()).hexdigest()
+        hit = CACHE.get(key)
+        if hit is not None:
+            with USAGE._lock:
+                st.calls += 1
+                st.cache_hits += 1
+            return hit["text"]
+        if USAGE.spent > USAGE.budget_tokens:
+            raise BudgetExceeded(f"token budget {USAGE.budget_tokens} spent ({USAGE.spent})")
+
+        body: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": temperature,
+                                "max_tokens": max_tokens}
+        if self.provider in ("ollama", "openrouter", "groq", "cerebras"):
+            body["seed"] = seed
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
+        if self.provider == "groq" and "gpt-oss" in self.model:
+            body["reasoning_effort"] = "low"
+        elif self.provider == "groq" and "qwen3" in self.model:
+            body["reasoning_effort"] = "none"       # judge: no hidden chain of thought, just the verdict
+        t0 = time.time()
+        data = self._post(body)
+        dt = time.time() - t0
+        text = (data["choices"][0]["message"].get("content") or "")
+        text = _THINK.sub("", text).strip()
+        u = data.get("usage") or {}
+        pt = u.get("prompt_tokens") or sum(len(m["content"]) for m in messages) // 4
+        ct = u.get("completion_tokens") or len(text) // 4
+        with USAGE._lock:
+            st.calls += 1
+            st.prompt_tokens += pt
+            st.completion_tokens += ct
+            st.latency_s += dt
+        CACHE.put(key, {"text": text})
+        return text
+
+    def _post(self, body: dict) -> dict:
+        delay = 2.0
+        last = None
+        for attempt in range(8):
+            try:
+                r = self.client.post(f"{self.base}/chat/completions", json=body, headers=self.headers)
+            except httpx.HTTPError as e:
+                last = str(e)
+                time.sleep(delay)
+                delay = min(delay * 2, 60)
+                continue
+            if r.status_code == 200:
+                return r.json()
+            last = f"{r.status_code} {r.text[:300]}"
+            if r.status_code == 400 and "reasoning" in r.text.lower() and "reasoning_effort" in body:
+                body = {k: v for k, v in body.items() if k != "reasoning_effort"}
+                continue
+            if r.status_code == 400 and "json_validate_failed" in r.text:
+                # groq rejects malformed json server-side; hand the failed text back so the repair loop can fix it
+                try:
+                    failed = r.json()["error"].get("failed_generation", "")
+                except Exception:
+                    failed = ""
+                return {"choices": [{"message": {"content": failed or "{}"}}], "usage": {}}
+            if r.status_code == 400 and "response_format" in body and "json" in r.text.lower():
+                body = {k: v for k, v in body.items() if k != "response_format"}
+                continue
+            if r.status_code in (429, 500, 502, 503, 504):
+                ra = r.headers.get("retry-after")
+                wait = float(ra) if ra and ra.replace(".", "").isdigit() else delay
+                time.sleep(min(wait + 0.5, 90))
+                delay = min(delay * 2, 60)
+                continue
+            break
+        raise LLMError(f"{self.spec}: {last}")
+
+    # -------------------------------------------------------------- structured output
+    def json(self, messages: list[dict], *, stage: str, schema: Optional[Type[T]] = None,
+             temperature: float = 0.0, max_tokens: int = 1500, seed: int = 7) -> Any:
+        """returns a dict (or a validated pydantic object if schema is given)."""
+        st = USAGE.stage(stage)
+        msgs = list(messages)
+        err = ""
+        for attempt in range(3):
+            text = self.chat(msgs, stage=stage, temperature=temperature if attempt == 0 else 0.0,
+                             json_mode=True, max_tokens=max_tokens, seed=seed + attempt)
+            try:
+                obj = extract_json(text)
+                return schema.model_validate(obj) if schema else obj
+            except (ValueError, ValidationError) as e:
+                err = str(e)[:800]
+                with USAGE._lock:
+                    st.json_repairs += 1
+                msgs = list(messages) + [
+                    {"role": "assistant", "content": text[:4000]},
+                    {"role": "user", "content": f"That output was not valid. Error:\n{err}\n"
+                                                "Return ONLY the corrected JSON object, nothing else."},
+                ]
+        with USAGE._lock:
+            st.json_failures += 1
+        raise LLMError(f"[{stage}] could not get valid JSON after repairs: {err}")
+
+
+def extract_json(text: str) -> Any:
+    text = _THINK.sub("", text).strip()
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
+    if fence:
+        text = fence.group(1).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    # first balanced {...} or [...]
+    for open_c, close_c in (("{", "}"), ("[", "]")):
+        start = text.find(open_c)
+        while start != -1:
+            depth, in_str, esc = 0, False, False
+            for i in range(start, len(text)):
+                ch = text[i]
+                if in_str:
+                    if esc:
+                        esc = False
+                    elif ch == "\\":
+                        esc = True
+                    elif ch == '"':
+                        in_str = False
+                    continue
+                if ch == '"':
+                    in_str = True
+                elif ch == open_c:
+                    depth += 1
+                elif ch == close_c:
+                    depth -= 1
+                    if depth == 0:
+                        try:
+                            return json.loads(text[start:i + 1])
+                        except json.JSONDecodeError:
+                            break
+            start = text.find(open_c, start + 1)
+    raise ValueError("no JSON object found in model output")
+
+
+def load_prompt(_prompt_file: str, **kw: Any) -> str:
+    """prompts live in /prompts as files so they're versioned and reviewable."""
+    text = (ROOT / "prompts" / f"{_prompt_file}.md").read_text(encoding="utf-8")
+    for k, v in kw.items():
+        text = text.replace("{{" + k + "}}", v if isinstance(v, str) else json.dumps(v, indent=1, ensure_ascii=False))
+    return text

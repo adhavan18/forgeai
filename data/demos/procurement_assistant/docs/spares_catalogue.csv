@@ -1,0 +1,46 @@
+part_no,description,equipment,maker,critical,unit_price_usd,lead_time_days,min_order_qty,supplier,hazmat
+KMS-1000,Fuel injection valve nozzle,Main engine,Malabar Diesel,Y,424.73,29,2,Kochi Marine Spares,N
+KMS-1012,Exhaust valve spindle,Main engine,Malabar Diesel,Y,3488.00,38,1,Kochi Marine Spares,N
+KMS-1015,Cylinder liner O-ring set,Main engine,Malabar Diesel,Y,211.58,20,4,Kochi Marine Spares,N
+KMS-1027,Piston ring set,Main engine,Malabar Diesel,Y,2243.54,45,1,Kochi Marine Spares,N
+KMS-1034,Turbocharger bearing kit,Main engine,Konkan Turbo,Y,5282.30,54,1,Kochi Marine Spares,N
+KMS-1036,Fuel pump plunger and barrel,Auxiliary engine,Nilgiri Engines,Y,650.63,22,1,Kochi Marine Spares,N
+KMS-1042,Connecting rod bearing shell,Auxiliary engine,Nilgiri Engines,Y,350.21,15,2,Kochi Marine Spares,N
+KMS-1052,Cylinder head gasket,Auxiliary engine,Nilgiri Engines,Y,85.52,14,4,Kochi Marine Spares,N
+KMS-1061,Lube oil filter element,Auxiliary engine,Nilgiri Engines,Y,33.34,8,10,Kochi Marine Spares,N
+KMS-1065,Purifier bowl seal kit,Fuel oil purifier,Coromandel Separators,N,281.72,15,2,Kochi Marine Spares,N
+KMS-1076,Purifier vertical shaft bearing,Fuel oil purifier,Coromandel Separators,N,587.74,32,1,Kochi Marine Spares,N
+KMS-1081,Fire pump mechanical seal,Fire pump,Sahyadri Pumps,Y,505.66,19,1,Kochi Marine Spares,N
+KMS-1084,Fire pump impeller,Fire pump,Sahyadri Pumps,Y,1062.81,32,1,Kochi Marine Spares,N
+KMS-1093,Ballast pump wear ring,Ballast pump,Sahyadri Pumps,N,196.60,18,2,Kochi Marine Spares,N
+KMS-1098,Steering gear hydraulic pump seal kit,Steering gear,Arabian Hydraulics,Y,448.69,26,1,Kochi Marine Spares,N
+KMS-1107,Steering gear solenoid valve,Steering gear,Arabian Hydraulics,Y,1311.38,32,1,Kochi Marine Spares,N
+KMS-1115,Emergency generator starter motor,Emergency generator,Nilgiri Engines,Y,1750.94,29,1,Kochi Marine Spares,N
+KMS-1122,Air compressor valve plate,Main air compressor,Ganga Compressors,N,288.05,20,2,Kochi Marine Spares,N
+KMS-1130,Air compressor piston ring set,Main air compressor,Ganga Compressors,N,244.20,21,2,Kochi Marine Spares,N
+KMS-1136,Boiler burner nozzle,Auxiliary boiler,Deccan Thermal,N,145.42,12,2,Kochi Marine Spares,N
+KMS-1146,Boiler water level gauge glass,Auxiliary boiler,Deccan Thermal,N,74.70,14,4,Kochi Marine Spares,N
+KMS-1151,Circuit breaker 400A,Main switchboard,Vindhya Electric,N,919.86,21,1,Kochi Marine Spares,N
+KMS-1158,Insulation resistance tester,Electrical workshop,Vindhya Electric,N,455.92,11,1,Kochi Marine Spares,N
+KMS-1167,Lead acid battery 12V 200Ah,Emergency power,Vindhya Electric,Y,315.38,15,2,Kochi Marine Spares,Y
+KMS-1173,Refrigerant gas R404A 10kg cylinder,Provision refrigeration,Himalaya Cooling,N,334.68,21,1,Kochi Marine Spares,Y
+KMS-1176,Refrigeration compressor valve kit,Provision refrigeration,Himalaya Cooling,N,407.50,24,1,Kochi Marine Spares,N
+GSS-1188,Mooring rope 64mm x 220m,Mooring,Thar Ropes,N,3697.33,31,1,Gulf Ship Supply,N
+GSS-1194,Mooring winch brake lining,Mooring winch,Arabian Hydraulics,N,527.66,21,2,Gulf Ship Supply,N
+GSS-1201,Windlass gear oil seal,Windlass,Arabian Hydraulics,N,175.77,18,2,Gulf Ship Supply,N
+GSS-1207,Lifeboat davit wire rope,Lifeboat davit,Thar Ropes,Y,774.44,25,1,Gulf Ship Supply,N
+GSS-1214,Lifeboat hook release cable,Lifeboat davit,Oman Safety Systems,Y,683.96,29,1,Gulf Ship Supply,N
+GSS-1222,Immersion suit,Lifesaving appliances,Oman Safety Systems,N,318.31,13,4,Gulf Ship Supply,N
+GSS-1227,Lifejacket SOLAS approved,Lifesaving appliances,Oman Safety Systems,N,60.06,7,10,Gulf Ship Supply,N
+GSS-1231,SCBA breathing apparatus set,Fire fighting equipment,Oman Safety Systems,N,1464.90,21,1,Gulf Ship Supply,N
+GSS-1244,CO2 extinguisher 5kg,Fire fighting equipment,Oman Safety Systems,N,146.14,14,4,Gulf Ship Supply,Y
+GSS-1247,Fire hose 15m with couplings,Fire fighting equipment,Oman Safety Systems,N,136.08,11,4,Gulf Ship Supply,N
+GSS-1257,Gas detector 4-gas portable,Enclosed space entry,Oman Safety Systems,N,877.11,14,1,Gulf Ship Supply,N
+GSS-1265,Gas detector calibration gas,Enclosed space entry,Oman Safety Systems,N,209.57,16,2,Gulf Ship Supply,Y
+GSS-1270,Anti-fouling paint 20L,Hull maintenance,Sindh Coatings,N,293.11,10,5,Gulf Ship Supply,Y
+GSS-1279,Deck paint grey 20L,Deck maintenance,Sindh Coatings,N,147.40,14,5,Gulf Ship Supply,Y
+GSS-1286,Paint thinner 20L,Deck maintenance,Sindh Coatings,N,73.93,11,5,Gulf Ship Supply,Y
+GSS-1290,Hatch cover rubber packing 10m,Cargo hatch covers,Thar Ropes,N,283.76,16,3,Gulf Ship Supply,N
+GSS-1297,Pilot ladder 9m,Deck equipment,Thar Ropes,N,816.91,21,1,Gulf Ship Supply,N
+KMS-1301,Bilge water separator filter,Oily water separator,Coromandel Separators,N,470.80,28,2,Kochi Marine Spares,N
+KMS-1311,Sewage plant blower diaphragm,Sewage treatment plant,Ganga Compressors,N,179.61,17,2,Kochi Marine Spares,N

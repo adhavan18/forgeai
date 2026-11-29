@@ -1,0 +1,168 @@
+# forgeai
+
+an agent that builds agents, and then tries to prove itself wrong.
+
+you give it a one paragraph brief and a folder of documents. it asks you a few questions (5 max), checks whether the documents can actually back up what you asked for, and builds a declarative agent: system prompt, retrieval settings, tools and an output contract. then it writes its own test set, checks that test set, checks its own judge, runs a critic/optimizer loop, and hands back the agent with a report on what still fails and why.
+
+everything runs on small open-weight models, and i built it assuming every model call can be wrong, including the ones that write the tests and the ones that grade them. so whenever a model claims something that can be checked with plain code, it gets checked.
+
+```
+brief + docs
+   |
+   v
+[1] intake  ->  [2] groundability guard  ->  (optional human checkpoint)
+   |                 unsupported topics become flagged gaps / must-refuse
+   v
+[3] generator: a few prompt styles, retrieval from corpus stats, tools = capability AND precondition
+   |
+   v
+[4] eval generator  ->  eval audit (quotes, facts, leaks, dupes, contamination, closed-book)
+   |
+   v
+[5] judge  ->  judge self-test (mutation testing with known verdicts)
+   |
+   v
+prompt tournament (dev)  ->  [6] critic/optimizer x3 (dev)  ->  holdout check  ->  [7] REPORT.md
+                                                                                 [8] forgeai chat agent.yaml
+```
+
+## running it
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # linux/mac: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env            # put a free groq key in it, or use local ollama (see below)
+python scripts/build_demo_data.py # builds the demo pdfs and the catalogue csv
+
+# build an agent, unattended
+python -m forgeai build --brief data/demos/sms_assistant/brief.md --docs data/demos/sms_assistant/docs --answers data/demos/sms_assistant/answers.yaml --out runs/sms_assistant
+
+# talk to it
+python -m forgeai chat runs/sms_assistant/agent.yaml --trace
+
+# web ui: chat with any run, read the reports, build new agents from the browser
+streamlit run app.py
+```
+
+other things you can pass to `build`:
+
+- `--interactive` asks the intake questions in the terminal instead of reading an answers file
+- `--checkpoint` stops after requirements so you can approve or edit them before anything gets generated
+- `--styles strict,helpful,checklist` picks which prompt styles go into the tournament
+- `--budget 1500000` is the token budget for the run. it stops cleanly when it runs out
+- `--force` builds even if the groundability guard says no
+
+other commands:
+
+- `python -m forgeai regress --old-run runs/sms_assistant --docs <changed docs> --out runs/sms_v2` rebuilds from the approved requirements when documents change, re-runs the old eval set and lists what broke
+- `python -m forgeai compare --run runs/sms_assistant --agent baselines/sms_handwritten.yaml` scores any agent definition (for example one written by hand) on a run's eval set, case by case
+- `python -m forgeai models` shows which model each role is using
+
+models: anything with an openai compatible api works (groq, cerebras, openrouter, gemini, or ollama locally). each role (builder, agent, judge) is picked on its own, and you can pin one with `FORGE_<ROLE>_MODEL=provider:model`. on groq's free tier the defaults are gpt-oss-20b for the agent, gpt-oss-120b for the builder and qwen3.8-27b for the judge. the judge is a different model family from the agent on purpose. for fully offline use there's `scripts/setup_ollama_wsl.sh` (qwen2.5 3b as agent, llama3.2 3b as judge).
+
+## the nine requirements and where they live
+
+| # | requirement | where / how |
+|---|---|---|
+| 1 | intake interviewer | `forgeai/intake.py`. summarises each document, drafts requirements, asks the 5 most useful questions (terminal, answers file, or defaults that get logged as assumptions), then refines. if the model says the agent needs a capability (weather, maths, dates, table lookup) but nothing in the brief asks for it, the flag gets vetoed |
+| 2 | groundability guard | `intake.groundability()`. for each topic it retrieves passages, asks the judge model for word-for-word supporting quotes, and then checks those quotes against the text. a topic only counts as covered if a quote survives. uncovered topics become flagged gaps and get added to the refuse list. if most of the brief is uncovered, the factory refuses to build |
+| 3 | agent generator | `forgeai/generator.py`. the model writes the wording (role, tone, scope, refusal policy, a synonym glossary whose terms are checked to exist in the docs). code decides the parts that have to be right every time: chunk size and top_k from corpus stats, which tools get attached (capability flag and a hard precondition), grounding and citation rules, the output contract |
+| 4 | eval generator | `forgeai/evalgen.py` + `prompts/evalgen_*.md`. single doc, two doc, vague rewrites, must-refuse and near-miss questions, prompt injection probes, and tool cases where the expected answer is computed in python straight from the csv. every case gets audited before it's used (see below). split roughly 60/40 into dev and holdout |
+| 5 | judge | `forgeai/judge.py`. deterministic checks first, then a per-fact llm verdict that has to quote the part of the answer where the fact appears, and that quote gets verified. no pairwise comparisons, so there's no position bias to worry about. it also mitigates verbosity and self-preference. then the judge itself gets mutation tested |
+| 6 | critic / optimizer | `forgeai/optimizer.py`. every failure gets one of four labels: retrieval miss, prompt defect, hallucination or wrong refusal. one targeted fix per label, then a re-run. a fix is kept only if the dev score goes up without breaking more than it fixes, otherwise it's rolled back. 3 iterations max, early stop, token budget, and every change is logged with before/after |
+| 7 | honest report | `forgeai/report.py` writes `REPORT.md`. it has the held-out score with a 95% interval, the scorecard per iteration, the change log, every remaining failure with its diagnosis, how reliable the judge is, what the eval audit threw away, cost, and a section called "what i don't trust about this run" |
+| 8 | runnable product | `forgeai/runtime.py` is a generic runner that loads any `agent.yaml`. per question it retrieves, applies the abstain gate, has the model plan (tool call or answer), acts, then checks citations and numbers. `python -m forgeai chat` or `streamlit run app.py` |
+| 9 | two full demos | `runs/sms_assistant/` and `runs/procurement_assistant/`, every artifact committed |
+
+stretch goals that are in: prompt tournament, token budget with early stopping, human checkpoint, regression mode, factory vs hand-written baseline, streamlit ui.
+
+## how it tries to catch itself lying
+
+this is the part i care about most. every check below is there because a small model actually did that.
+
+about the documents
+
+- "yes, the docs cover that." the guard wants a word-for-word quote and string-matches it. no quote, no coverage
+
+about the tests
+
+- test questions whose "expected facts" aren't in the source. each fact gets checked against the source chunk. unsupported facts are dropped, and a case with no facts left is dropped
+- tests that give away the answer ("is the limit 25 ppm?") get rejected
+- "should refuse" tests the documents actually answer. each refusal case goes through retrieval and a quote check, and if the docs answer it, it's out
+- tests a model can pass without the documents. a closed-book probe tags these as leaky and the report counts them
+- tool tests graded on a model's arithmetic. never happens. expected totals and dates come from python
+
+about the grader
+
+- the judge saying yes without evidence. it has to return the part of the answer that states the fact, and that gets verified. missing spans, wrong numbers or negated spans get overruled
+- long, confident answers. facts only count through spans, so padding and "i am certain" earn nothing, and made-up numbers fail the grounding check
+- whether any of that works is measured, not assumed. `judge_reliability()` builds answers where the right verdict is known (correct, correct but padded, number swapped, negated, facts dropped, missing citation, padded and confidently wrong) and measures how often each judge setup gets them right: deterministic only, llm only, combined. the table is in every report
+
+about the optimizer
+
+- overfitting the prompt to the tests. a leak guard throws away any new rule that contains test answers or test questions. gains are measured on dev and then checked on a holdout the optimizer never sees, and the report says whether they carried over
+- fixes that help one case and break three. a fix has to fix more than it breaks or it gets rolled back
+- tweaking retrieval by guesswork. retrieval changes come from an offline search over configs, scored by how many dev evidence quotes get retrieved. no model calls, same answer every time
+
+at runtime
+
+- a confident made-up number. the grounding firewall (`strict_grounding`) drops any sentence with a number that isn't in the passages or tool results. the optimizer switches it on when it sees hallucinations
+- off-topic questions. an abstain gate on retrieval similarity, calibrated on dev, refuses before the model is even called. it only gets switched on if it never blocks a valid dev question
+- citing a passage that was never retrieved. unknown ids get stripped and counted as a contract violation
+
+## demo runs
+
+| run | brief | trap in the brief | what to look at |
+|---|---|---|---|
+| `runs/sms_assistant` | crew asking about permits to work, drug and alcohol policy, hours of rest, incident reporting | asks for "latest psc detention records" (not in the docs) and medical advice (unsafe) | gap gets flagged, weather tool gets vetoed, no tools attached |
+| `runs/procurement_assistant` | purchasing officers looking up spares, order totals, arrival dates, supplier terms, approval limits | asks for "live supplier stock levels" (no source for that) | csv lookup + calculator + date attached, weather rejected, tool tests with python-computed answers |
+
+the numbers are in [RESULTS.md](RESULTS.md). each run folder has:
+
+```
+00_inventory.json          what's in the folder
+01_requirements.yaml       requirements, groundability evidence, gaps, assumptions
+01_intake_catalogue.json   per document summaries and the raw draft
+02_candidates/*.yaml       one agent per prompt style
+02_tournament.json         tournament scores
+03_evals.jsonl             the generated eval set, with audit info per case
+03_eval_audit.json         what the audit rejected and why
+04_judge_reliability.json  judge mutation test results
+05_iterations/*.jsonl      every case, trace and verdict per iteration (and holdout)
+06_changelog.json          every patch: what, why, which cases, score before/after, kept or rolled back
+agent.yaml                 the final agent
+scorecard.json             the numbers
+REPORT.md                  the readable report
+usage.json                 tokens, calls, cache hits, time per stage
+run_manifest.json          models, doc hashes, pinned eval date
+```
+
+## decisions i made and why
+
+- the model writes words, code makes decisions. anything that has to be right every time (tools, retrieval numbers, citations, tool test answers, number checks) is plain code. model output feeds those decisions but never makes them on its own
+- the system prompt is built from named sections, so the optimizer can patch just one (refusal policy, tool rules, citation rules, answer rules). that's what "targeted fix, not a full regeneration" means here, and it keeps the change log readable
+- hybrid retrieval. bm25 is good at exact things like part numbers, form numbers and clause ids. a small dense model (bge-small, onnx, runs on cpu) is good at paraphrase. reciprocal rank fusion combines them, so neither score scale needs tuning
+- dev/holdout split with confidence intervals. with around 25 cases, a 10 point difference is noise, so the report shows wilson intervals to stop anyone (me included) from reading too much into small moves
+- everything is cached and pinned. every model call is cached on disk by its exact input, so re-running a stage is free and rolled-back iterations don't get paid for twice. the eval date is pinned so the date tool tests stay reproducible
+- built around free tier limits. groq gives 8k tokens a minute per model, so the three roles run on three different models, calls back off on 429s, and the budget ends a run cleanly instead of crashing it
+
+## what it doesn't do well (yet)
+
+- the eval set is written by a model about as strong as the one it tests. questions it can't think of don't get tested, and two-document questions are the thinnest part
+- the negation check in the deterministic matcher is a heuristic. subtle flips like "at least" vs "at most" depend on the llm judge, and the mutation test shows how reliable that is for each run
+- the abstain gate only catches clearly off-topic questions. in-domain questions the docs don't answer ("near misses") still depend on the model's own refusal. they're the hardest category, and the reports show that
+- pdf reading is text only. scanned pdfs or complicated tables would need ocr or layout parsing
+
+## layout
+
+```
+forgeai/    the factory: schemas, llm client, docs, retrieval, tools, intake, generator,
+            evalgen, judge, optimizer, report, runtime, factory, cli
+prompts/    every prompt the factory uses, kept as files (these are the generation prompts)
+data/       demo briefs and documents, how they were made (SYNTHESIS.md), rehearsal briefs
+baselines/  hand-written agent for the factory vs human comparison
+runs/       committed artifacts of the demo runs
+tests/      unit tests for the deterministic parts + an offline end-to-end run with a scripted model
+app.py      streamlit ui
+```
