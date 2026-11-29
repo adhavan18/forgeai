@@ -41,9 +41,11 @@ python -m forgeai build --brief data/demos/sms_assistant/brief.md --docs data/de
 # talk to it
 python -m forgeai chat runs/sms_assistant/agent.yaml --trace
 
-# web ui: chat with any run, read the reports, build new agents from the browser
-streamlit run app.py
+# the console: every run as a readable report, chat with any agent, build new ones with live progress
+uvicorn forgeai.server:app --port 7860      # then open http://localhost:7860
 ```
+
+the console is a small fastapi service (`forgeai/server.py`) plus a no-build single page (`web/`). rest endpoints for runs and chat, short-lived signed tokens for builds, live build progress over server-sent events. api docs at `/api/docs`. there's also a plain streamlit version in `app.py` if you prefer that.
 
 other things you can pass to `build`:
 
@@ -63,14 +65,15 @@ models: anything with an openai compatible api works (groq, cerebras, openrouter
 
 ## hosting
 
-the ui is deployed on streamlit community cloud straight from this repo (main file `app.py`). the api key lives in the app's secrets, never in the repo:
+the console ships as a docker image (`Dockerfile`) that runs as-is on a hugging face space (docker sdk, port 7860), render or fly. the embedding model is baked into the image so the first question isn't a 100 mb download. secrets come from the host's environment, never the repo:
 
-```toml
-GROQ_API_KEY = "..."
-FORGE_UI_BUILD_PASSCODE = "..."   # the "build a new agent" tab spends quota, so it's behind a passcode
+```
+GROQ_API_KEY=...                 # or any other provider key
+FORGE_UI_BUILD_PASSCODE=...      # building spends quota, so it needs a passcode -> signed 3h token
+FORGE_TOKEN_SECRET=...           # hmac key for those tokens
 ```
 
-the chat and report tabs work for anyone and use the committed demo runs. chat is capped per browser session so a public link can't drain the free tier.
+reading reports and chatting with the demo agents is open to anyone, capped per ip per hour so a public link can't drain the free tier.
 
 ## the nine requirements and where they live
 
@@ -124,6 +127,23 @@ at runtime
 - off-topic questions. an abstain gate on retrieval similarity, calibrated on dev, refuses before the model is even called. it only gets switched on if it never blocks a valid dev question
 - citing a passage that was never retrieved. unknown ids get stripped and counted as a contract violation
 
+## things i got wrong, and how i caught them
+
+every one of these shipped in an earlier version and got caught by the factory's own checks, a live run, or a test. i'm keeping the list because it's the best evidence that the checks do something.
+
+| what was wrong | how it showed up | fix |
+|---|---|---|
+| the sms agent got the `current_date` tool | live run: the model's own topic text said "reporting deadlines" and my capability check counted that as evidence | only the brief and the requester's answers count as evidence now. a test runs four briefs against a model that asks for every tool |
+| holdout answers leaking into dev | reading the eval set: an ambiguous rewrite (holdout) had the same answer as its source question (dev) | split by source passage, so a question and its rewrites always land in the same split |
+| "must refuse" cases the docs half-answer | reading the eval set: "hot work permit procedure in a foreign port" is partly covered | refusal cases the corpus partially answers are dropped as ambiguous ground truth |
+| judge failing correct answers that had harmless padding | judge mutation test: "padded" scored 0% | only sentences making a specific claim can count as unsupported |
+| judge reading "no more than two periods" as a negation | paraphrase mutant: correct rewordings passing 50% of the time | quantifier idioms excluded from the negation check, with a unit test |
+| intake ignored the requester's notes | report: all 5 answers marked "assumed" | questions are asked after a groundability pre-check, free-text notes mapped by the model, unmapped ones stay "assumed" |
+| groundability marking covered topics "partial" | report: "delivery charges not mentioned", but both supplier docs have a delivery section | one retrieval query per sub-topic |
+| a whole run frozen for hours | progress stopped. a `py-spy` stack dump showed every worker parked in my rate limiter | monotonic clock, capped waits, progress lines during evals |
+| rate limiter using half the free tier | `py-spy --locals`: three requests booked 6.8k of 7k tokens on a worst-case estimate | the reservation is corrected to the real usage after each call |
+| a no-op patch "accepted" as 85% → 95% | live run log: it was compared against a rolled-back candidate, not the kept version | compare against the last kept version. a test replays the exact sequence |
+
 ## demo runs
 
 | run | brief | trap in the brief | what to look at |
@@ -176,6 +196,9 @@ prompts/    every prompt the factory uses, kept as files (these are the generati
 data/       demo briefs and documents, how they were made (SYNTHESIS.md), rehearsal briefs
 baselines/  hand-written agent for the factory vs human comparison
 runs/       committed artifacts of the demo runs
-tests/      unit tests for the deterministic parts + an offline end-to-end run with a scripted model
-app.py      streamlit ui
+tests/      unit tests for the deterministic parts, the optimizer's accept rule, and an offline
+            end-to-end run with a scripted model
+web/        the console frontend (no framework, no build step)
+app.py      streamlit alternative ui
+Dockerfile  hosted console
 ```
