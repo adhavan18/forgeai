@@ -1,0 +1,10 @@
+.venv
+.cache
+.env
+.git
+.pytest_cache
+notes
+*.log
+runs/_scratch*
+runs/console_*
+**/__pycache__

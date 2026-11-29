@@ -297,6 +297,7 @@ def optimize(defn: AgentDefinition, cases: list[EvalCase], agent_llm: LLM, judge
     rows = evaluate(defn, dev, agent_llm, judge, base_dir, today, stage="eval_it0")
     dump(rows, "iter0_dev.jsonl")
     cards = [scorecard(rows, 0, "baseline", "dev")]
+    kept_card = cards[0]
     log(f"optimizer: iteration 0 dev pass {cards[-1].passed}/{cards[-1].n} {cards[-1].by_category}")
     patches: list[Patch] = []
     tried: set[str] = set()
@@ -321,10 +322,12 @@ def optimize(defn: AgentDefinition, cases: list[EvalCase], agent_llm: LLM, judge
         new = {c.id: r.passed for c, _, r in new_rows}
         fixed = [k for k in new if new[k] and not old[k]]
         broke = [k for k in new if old[k] and not new[k]]
-        before = cards[-1].pass_rate
+        # compare against the last KEPT version, never against a rolled-back candidate's score
+        # (that bug once let a no-op patch in as "85% -> 95%" when the kept version was already at 95%)
+        before = kept_card.pass_rate
         card = scorecard(new_rows, it, f"iteration {it}", "dev")
         after = card.pass_rate
-        halluc_better = card.hallucination_rate < cards[-1].hallucination_rate
+        halluc_better = card.hallucination_rate < kept_card.hallucination_rate
         accept = (after > before or (after == before and halluc_better)) and len(broke) <= len(fixed)
         for p in live:
             p.score_before, p.score_after = before, after
@@ -338,6 +341,7 @@ def optimize(defn: AgentDefinition, cases: list[EvalCase], agent_llm: LLM, judge
             defn, rows = cand, new_rows
             card.label += " (accepted)"
             cards.append(card)
+            kept_card = card
             if after - before < min_gain and it >= 2:
                 stop_reason = f"early stop: iteration {it} gained {after - before:+.2f} (< {min_gain}); not worth the tokens"
                 break
