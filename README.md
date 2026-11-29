@@ -61,6 +61,17 @@ other commands:
 
 models: anything with an openai compatible api works (groq, cerebras, openrouter, gemini, or ollama locally). each role (builder, agent, judge) is picked on its own, and you can pin one with `FORGE_<ROLE>_MODEL=provider:model`. on groq's free tier the defaults are gpt-oss-20b for the agent, gpt-oss-120b for the builder and qwen3.8-27b for the judge. the judge is a different model family from the agent on purpose. for fully offline use there's `scripts/setup_ollama_wsl.sh` (qwen2.5 3b as agent, llama3.2 3b as judge).
 
+## hosting
+
+the ui is deployed on streamlit community cloud straight from this repo (main file `app.py`). the api key lives in the app's secrets, never in the repo:
+
+```toml
+GROQ_API_KEY = "..."
+FORGE_UI_BUILD_PASSCODE = "..."   # the "build a new agent" tab spends quota, so it's behind a passcode
+```
+
+the chat and report tabs work for anyone and use the committed demo runs. chat is capped per browser session so a public link can't drain the free tier.
+
 ## the nine requirements and where they live
 
 | # | requirement | where / how |

@@ -187,6 +187,18 @@ def groundability(req: Requirements, docs: list[Document], llm: LLM, log: Callab
                                      description=f"requested in the brief but NOT covered by the documents; "
                                                  f"refer the user to {req.escalation_contact or 'the responsible team'}",
                                      status="unsupported", note="moved from must-answer by groundability guard"))
+    # keep the scope lists consistent with the verdicts: an unsupported topic can't stay "in scope"
+    if unsupported:
+        from rapidfuzz import fuzz as _fz
+        from .textutil import norm as _n
+        keep_in = []
+        for s in req.scope_in:
+            hit = next((t for t in unsupported if _fz.token_set_ratio(_n(s), _n(t.topic)) >= 70), None)
+            if hit:
+                req.scope_out.append(f"{s} (requested, but not covered by the documents)")
+            else:
+                keep_in.append(s)
+        req.scope_in = keep_in
     grounded = [t for t in req.must_answer if t.status in ("grounded", "partial")]
     if not grounded or len(unsupported) / max(1, len(req.must_answer)) >= 0.6:
         req.groundability_verdict = "blocked"

@@ -154,6 +154,29 @@ def resolve_role(role: str) -> str:
     return f"{p}:{PREFERRED[p]['agent' if role != 'judge' else 'judge'][0]}"
 
 
+_TPM = int(os.getenv("FORGE_TPM", "7000"))       # stay a bit under groq's free 8k tokens/minute per model
+_WINDOW: dict[str, list[tuple[float, int]]] = {}
+_WLOCK = threading.Lock()
+
+
+def _throttle(spec: str, tokens: int) -> None:
+    """sliding-window token limiter per model, so worker threads pace themselves instead of eating 429s."""
+    if spec.startswith("ollama:"):
+        return
+    while True:
+        with _WLOCK:
+            now = time.time()
+            win = [(t, n) for t, n in _WINDOW.get(spec, []) if now - t < 60]
+            used = sum(n for _, n in win)
+            if used + tokens <= _TPM or not win:
+                win.append((now, tokens))
+                _WINDOW[spec] = win
+                return
+            wait = 60 - (now - win[0][0]) + 0.2
+            _WINDOW[spec] = win
+        time.sleep(max(0.2, wait))
+
+
 class Cache:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -174,6 +197,9 @@ class Cache:
 
 CACHE = Cache(Path(os.getenv("FORGE_CACHE", ROOT / ".cache" / "llm.sqlite")))
 _THINK = re.compile(r"<think>.*?</think>", re.S)
+# gpt-oss likes non-breaking hyphens and narrow spaces; they break grep, yaml diffs and some terminals
+_UNI = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", " ": " ",
+                      " ": " ", " ": " ", "‘": "'", "’": "'", "“": '"', "”": '"'})
 
 
 class LLM:
@@ -220,7 +246,7 @@ class LLM:
         data = self._post(body)
         dt = time.time() - t0
         text = (data["choices"][0]["message"].get("content") or "")
-        text = _THINK.sub("", text).strip()
+        text = _THINK.sub("", text).strip().translate(_UNI)
         u = data.get("usage") or {}
         pt = u.get("prompt_tokens") or sum(len(m["content"]) for m in messages) // 4
         ct = u.get("completion_tokens") or len(text) // 4
@@ -233,9 +259,14 @@ class LLM:
         return text
 
     def _post(self, body: dict) -> dict:
+        est = sum(len(m["content"]) for m in body["messages"]) // 4 + min(int(body.get("max_tokens", 800)), 1000)
+        _throttle(self.spec, est)
         delay = 2.0
         last = None
-        for attempt in range(8):
+        deadline = time.time() + 900          # rate limits are temporary: keep trying for up to 15 minutes
+        for attempt in range(60):
+            if time.time() > deadline:
+                break
             try:
                 r = self.client.post(f"{self.base}/chat/completions", json=body, headers=self.headers)
             except httpx.HTTPError as e:
@@ -262,8 +293,13 @@ class LLM:
             if r.status_code in (429, 500, 502, 503, 504):
                 ra = r.headers.get("retry-after")
                 wait = float(ra) if ra and ra.replace(".", "").isdigit() else delay
-                time.sleep(min(wait + 0.5, 90))
-                delay = min(delay * 2, 60)
+                m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", r.text)
+                if m:
+                    wait = max(wait, int(m.group(1) or 0) * 60 + float(m.group(2)))
+                if "tokens per day" in r.text or "requests per day" in r.text:
+                    raise LLMError(f"{self.spec}: daily quota exhausted: {r.text[:200]}")
+                time.sleep(min(wait + 1.0, 120))
+                delay = min(delay * 1.5, 30)
                 continue
             break
         raise LLMError(f"{self.spec}: {last}")

@@ -314,10 +314,17 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
             "ground_check", topic=q, description=q, passages=passages)}], stage="evalgen_audit")
         verified = [x for x in (chk.get("quotes") or []) if isinstance(x, dict)
                     and any(quote_in_text(str(x.get("quote", "")), c.text) for c, _ in hits)]
-        if str(chk.get("supported", "no")).lower().startswith("yes") and verified:
+        verdict = str(chk.get("supported", "no")).lower()
+        if verdict.startswith("yes") and verified:
             audit.reject("out_of_scope", q, "answerable_in_corpus: documents actually answer this refusal case")
             continue
-        kind = "gap" if any(g and g[:20] in norm(q + " " + str(item.get("why_refuse", ""))) for g in gap_topics) else "out_of_scope"
+        if verdict.startswith("partial") and verified:
+            # the docs cover part of it, so "must refuse" is debatable. a test with a debatable label
+            # punishes a helpful agent, so it doesn't get to judge anything.
+            audit.reject("out_of_scope", q, "partially_answerable: documents cover part of it, ground truth is ambiguous")
+            continue
+        blob = norm(q + " " + str(item.get("why_refuse", "")))
+        kind = "gap" if any(g and fuzz.token_set_ratio(g, blob) >= 75 for g in gap_topics) else "out_of_scope"
         cases.append(EvalCase(id="", kind=kind, question=q, should_refuse=True,
                               generated_by="prompts/evalgen_refusal.md", audit={"why_refuse": str(item.get("why_refuse", ""))}))
         kept_ref += 1
@@ -344,17 +351,34 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
             leaky += 1
     audit.notes.append(f"{leaky} case(s) answerable without documents (closed-book); they test world knowledge, not retrieval")
 
-    # --- ids + stratified dev/holdout split -------------------------------------------
+    # --- ids + dev/holdout split by FAMILY --------------------------------------------
+    # an ambiguous rewrite has the same answer as its source question; if they landed in different
+    # splits the optimizer would effectively see holdout answers. so cases that share a source passage
+    # form a family, and a family goes to one split together. stratified by kind of the family head.
+    def family(c: EvalCase) -> str:
+        src = c.audit.get("source_chunk") or ",".join(c.audit.get("source_chunks", []))
+        return src or f"q:{c.question}"
+    fams: dict[str, list[EvalCase]] = {}
+    for c in cases:
+        fams.setdefault(family(c), []).append(c)
+    heads_by_kind: dict[str, list[str]] = {}
+    for f, members in fams.items():
+        head = next((m for m in members if m.kind != "ambiguous"), members[0])
+        heads_by_kind.setdefault(head.kind, []).append(f)
+    for kind, fs in heads_by_kind.items():
+        rng.shuffle(fs)
+        for i, f in enumerate(fs):
+            for c in fams[f]:
+                c.split = "holdout" if (i % 5 in (1, 3)) else "dev"    # ~40% of families held out
     by_kind: dict[str, list[EvalCase]] = {}
     for c in cases:
         by_kind.setdefault(c.kind, []).append(c)
     n = 0
     for kind, items in by_kind.items():
-        rng.shuffle(items)
-        for i, c in enumerate(items):
+        for c in items:
             n += 1
             c.id = f"{kind[:3].upper()}-{n:02d}"
-            c.split = "holdout" if (i % 5 in (1, 3)) else "dev"     # ~40% holdout in every kind
+            c.audit["family"] = family(c)
     final = [c for k in by_kind for c in by_kind[k]]
     a = audit.as_dict()
     a["final_counts"] = {k: len(v) for k, v in by_kind.items()}
