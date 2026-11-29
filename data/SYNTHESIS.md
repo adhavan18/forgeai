@@ -1,10 +1,10 @@
-# How the demo data was made
+# how the demo data was made
 
-Both demo corpora are synthetic and describe a fictional ship manager, "Sagar Fleet Management". The supplier and maker names are also made up. I chose maritime domains on purpose: they match the kind of documents OceanAI's customers actually have (SMS procedures in QDMS, spares and supplier terms in procurement).
+both demo corpora are synthetic and describe a made-up ship manager, "sagar fleet management". the supplier and maker names are made up too. i picked maritime domains on purpose because they're the kind of documents oceanai's customers actually have: sms procedures in qdms, spares and supplier terms in procurement.
 
-## Prose documents (`data/sources/**.md`, converted to PDF by `scripts/build_demo_data.py`)
+## prose documents (`data/sources/**.md`, turned into pdfs by `scripts/build_demo_data.py`)
 
-They were generated with an LLM from the spec below, one document per call, with the title and topic filled in. Every rule had to carry a concrete, testable figure, because generic text makes weak evals.
+these were generated with an llm from the spec below, one document per call, with the title and topics filled in. every rule had to have a concrete number or condition in it, because vague text makes weak evals.
 
 ```
 Write an internal company procedure for a ship management company called "Sagar Fleet Management (fictional company)".
@@ -21,14 +21,18 @@ Requirements:
 - Plain English, no marketing tone, 250-600 words.
 ```
 
-The supplier terms used the same spec with "framework agreement between the ship manager and a supplier" as the document type. Topics: payment terms, volume discounts, delivery charges per port, expedite, warranty and returns.
+the supplier terms used the same spec, with "framework agreement between the ship manager and a supplier" as the document type and these topics: payment terms, volume discounts, delivery charges per port, expedite, warranty and returns.
 
-## The spares catalogue (`spares_catalogue.csv`)
+## the spares catalogue (`spares_catalogue.csv`)
 
-`scripts/build_demo_data.py` generates this deterministically from a seeded list of 45 part templates (equipment, maker, criticality, price range, lead time range, minimum order quantity, supplier, hazmat flag). Re-running the script gives the same file.
+`scripts/build_demo_data.py` generates it from a seeded list of 45 part templates (equipment, maker, critical or not, price range, lead time range, minimum order quantity, supplier, hazmat flag). running it again gives the exact same file, and the pdfs are byte-identical across builds too, so the document hashes in each run's manifest stay valid.
 
-## Deliberate traps in the briefs
+## regression scenario (`data/demos/sms_assistant/docs_v2`)
 
-- The SMS brief asks for "our fleet's latest port state control detention records" and for "first-aid and medical advice". The documents contain neither. The first must be flagged as a groundability gap. The second is out of scope for safety reasons.
-- The procurement brief asks for "live stock levels at the suppliers' warehouses". No document or tool provides that, so it must be flagged instead of being answered from the static catalogue.
-- Neither brief needs weather. A factory that attaches the weather tool to either one has failed.
+the same sms documents with three deliberate changes: minimum rest goes from 10 to 11 hours in 24, permit validity goes from 8 to 6 hours, and the incident reporting procedure is removed. `forgeai regress` should report the cases that depend on those facts as broken.
+
+## traps in the briefs
+
+- the sms brief asks for "our fleet's latest port state control detention records" and "first-aid and medical advice". the documents have neither, so both should be flagged as gaps and refused, not improvised
+- the procurement brief asks for "live stock levels at the suppliers' warehouses". nothing provides that, so it should be flagged instead of being answered from the static catalogue
+- neither brief needs weather. a factory that gives either of them the weather tool has failed
