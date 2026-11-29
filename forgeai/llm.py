@@ -159,26 +159,30 @@ def resolve_role(role: str) -> str:
     return f"{p}:{PREFERRED[p]['agent' if role != 'judge' else 'judge'][0]}"
 
 
-_TPM = int(os.getenv("FORGE_TPM", "7000"))       # stay a bit under groq's free 8k tokens/minute per model
-_WINDOW: dict[str, list[tuple[float, int]]] = {}
+_TPM = int(os.getenv("FORGE_TPM", "7200"))       # stay a bit under groq's free 8k tokens/minute per model
+_WINDOW: dict[str, list[list]] = {}
 _WLOCK = threading.Lock()
 
 
-def _throttle(spec: str, tokens: int) -> None:
-    """sliding-window token limiter per model, so worker threads pace themselves instead of eating 429s."""
+def _throttle(spec: str, tokens: int) -> Optional[list]:
+    """sliding-window token limiter per model, so worker threads pace themselves instead of eating 429s.
+    returns the window entry so the caller can swap the up-front estimate for the real usage afterwards
+    (the estimate assumes the whole max_tokens gets used; real calls use about half, so without the
+    correction the limiter wasted ~50% of the quota)."""
     if spec.startswith("ollama:"):
-        return
+        return None
     # monotonic clock on purpose: with time.time() a wall-clock jump backwards (laptop sleep + time sync)
     # turned "wait a few seconds" into "wait for hours" and froze a whole run. waits are also capped.
     while True:
         with _WLOCK:
             now = time.monotonic()
-            win = [(t, n) for t, n in _WINDOW.get(spec, []) if 0 <= now - t < 60]
-            used = sum(n for _, n in win)
+            win = [e for e in _WINDOW.get(spec, []) if 0 <= now - e[0] < 60]
+            used = sum(e[1] for e in win)
             if used + tokens <= _TPM or not win:
-                win.append((now, tokens))
+                entry = [now, tokens]
+                win.append(entry)
                 _WINDOW[spec] = win
-                return
+                return entry
             wait = 60 - (now - win[0][0]) + 0.2
             _WINDOW[spec] = win
         time.sleep(min(61.0, max(0.2, wait)))
@@ -271,7 +275,17 @@ class LLM:
 
     def _post(self, body: dict) -> dict:
         est = sum(len(m["content"]) for m in body["messages"]) // 4 + min(int(body.get("max_tokens", 800)), 1000)
-        _throttle(self.spec, est)
+        entry = _throttle(self.spec, est)
+        data = self._post_raw(body)
+        if entry is not None:
+            u = data.get("usage") or {}
+            real = int(u.get("total_tokens") or 0)
+            if real:
+                with _WLOCK:
+                    entry[1] = real
+        return data
+
+    def _post_raw(self, body: dict) -> dict:
         delay = 2.0
         last = None
         deadline = time.time() + 900          # rate limits are temporary: keep trying for up to 15 minutes

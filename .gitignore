@@ -8,3 +8,6 @@ __pycache__/
 notes/
 runs/ui_run*/
 runs/_scratch*/
+console_server.log
+runs/_scratch*/
+runs/console_*/
