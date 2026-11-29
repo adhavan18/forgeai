@@ -32,23 +32,6 @@ def _w(path: Path, obj) -> None:
         path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
 
 
-def answers_from_file(path: Optional[Path]):
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) if path else None
-
-    def fn(i: int, c: Clarification) -> Optional[str]:
-        if data is None:
-            return None
-        if isinstance(data, list):
-            return str(data[i]) if i < len(data) and data[i] else None
-        if isinstance(data, dict):
-            for k, v in data.items():      # match on a keyword in the question, else by position
-                if str(k).lower() in c.question.lower():
-                    return str(v)
-            return str(data.get(i + 1) or data.get(f"q{i + 1}") or "") or None
-        return None
-    return fn
-
-
 def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optional[Path] = None, interactive: bool = False,
                 checkpoint: bool = False, styles: Optional[list[str]] = None, max_iter: int = 3,
                 budget: int = 2_000_000, force: bool = False, today: Optional[dt.date] = None,
@@ -71,8 +54,9 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
                 "doc_hashes": {d.name: d.sha for d in docs}, "started": dt.datetime.now().isoformat(timespec="seconds")}
 
     # 1-2. intake + groundability -------------------------------------------------------
-    answer_fn = intake_mod.interactive_answer if interactive else answers_from_file(answers)
-    req, intake_dbg = intake_mod.run_intake(brief, docs, builder, answer_fn, log)
+    answer_fn = intake_mod.interactive_answer if interactive else (lambda i, c: None)
+    notes = answers.read_text(encoding="utf-8") if answers else ""
+    req, intake_dbg = intake_mod.run_intake(brief, docs, builder, answer_fn, log, checker=judge_llm, notes=notes)
     _w(out / "01_intake_catalogue.json", intake_dbg)
     req = intake_mod.groundability(req, docs, judge_llm, log)
     if checkpoint:

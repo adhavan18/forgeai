@@ -87,8 +87,38 @@ def _caps(raw: dict, text_for_evidence: str, has_csv: bool, notes: list[str]) ->
     return caps
 
 
+def _topics_from(items, prefix: str) -> list[Topic]:
+    out = []
+    for i, t in enumerate((items or [])[:10]):
+        if isinstance(t, str):
+            t = {"topic": t}
+        if isinstance(t, dict) and t.get("topic"):
+            out.append(Topic(id=f"{prefix}{i + 1}", topic=str(t.get("topic", "")), description=str(t.get("description", ""))))
+    return out
+
+
+def map_notes_to_answers(notes: str, qs: list[Clarification], llm: LLM) -> dict[int, str]:
+    """requester left free-text notes instead of answering live: let the model pick out answers, but only
+    ones the notes actually contain (null otherwise, so the default + 'assumed' label applies)."""
+    if not notes.strip() or not qs:
+        return {}
+    out = llm.json([{"role": "user", "content": load_prompt(
+        "intake_answer_map", notes=notes, questions="\n".join(f"{i}. {c.question}" for i, c in enumerate(qs)))}],
+        stage="intake")
+    res = {}
+    for a in out.get("answers") or []:
+        if isinstance(a, dict) and a.get("answer") not in (None, "", "null") and str(a.get("index", "")).isdigit():
+            res[int(a["index"])] = str(a["answer"])
+    return res
+
+
 def run_intake(brief: str, docs: list[Document], llm: LLM, answer_fn: AnswerFn,
-               log: Callable[[str], None] = print) -> tuple[Requirements, dict]:
+               log: Callable[[str], None] = print, checker: Optional[LLM] = None,
+               notes: str = "") -> tuple[Requirements, dict]:
+    """catalogue -> draft -> groundability PRE-check -> questions informed by what the docs can't support ->
+    answers (live, from notes, or defaults) -> refined requirements. asking after the pre-check means the
+    interviewer can say "your documents don't cover X - refuse it, or do you have a source?" instead of
+    asking generic questions."""
     log("intake: cataloguing documents")
     catalogue = catalogue_docs(docs, llm)
     log("intake: drafting requirements")
@@ -96,35 +126,35 @@ def run_intake(brief: str, docs: list[Document], llm: LLM, answer_fn: AnswerFn,
         "intake_draft", brief=brief, catalogue=json.dumps(catalogue, indent=1, ensure_ascii=False))}],
         stage="intake", max_tokens=2000)
 
-    qs = [Clarification(question=q.get("question", ""), resolves=q.get("resolves", ""), default=q.get("default", ""))
-          for q in (draft.get("questions") or []) if isinstance(q, dict) and q.get("question")][:MAX_QUESTIONS]
+    pre = check_topics(_topics_from(draft.get("must_answer"), "R"), docs, checker or llm, log=lambda m: None)
+    coverage = "\n".join(f"- {t.topic}: {t.status}" + (f" ({t.note[:160]})" if t.note else "") for t in pre)
+    log("intake: pre-check " + ", ".join(f"{t.topic[:28]}={t.status}" for t in pre))
+    qout = llm.json([{"role": "user", "content": load_prompt(
+        "intake_questions", brief=brief, draft=json.dumps(draft, indent=1, ensure_ascii=False),
+        coverage=coverage or "(no topics)", max_q=str(MAX_QUESTIONS))}], stage="intake", max_tokens=1500)
+    qs = [Clarification(question=str(q.get("question", "")), resolves=str(q.get("resolves", "")), default=str(q.get("default", "")))
+          for q in (qout.get("questions") or []) if isinstance(q, dict) and q.get("question")][:MAX_QUESTIONS]
+
+    mapped = map_notes_to_answers(notes, qs, llm) if notes else {}
     for i, c in enumerate(qs):
-        a = answer_fn(i, c)
+        a = mapped.get(i) if notes else answer_fn(i, c)
         if a:
-            c.answer, c.source = a, ("user" if answer_fn is interactive_answer else "answers_file")
+            c.answer, c.source = a, ("answers_file" if notes else "user")
         else:
             c.answer, c.source = c.default, "assumed"
     log(f"intake: {len(qs)} clarifying questions ({sum(c.source != 'assumed' for c in qs)} answered, "
         f"{sum(c.source == 'assumed' for c in qs)} assumed)")
 
     qa = "\n".join(f"Q: {c.question}\nA ({c.source}): {c.answer}" for c in qs) or "(no questions asked)"
-    draft_wo_q = {k: v for k, v in draft.items() if k != "questions"}
     final = llm.json([{"role": "user", "content": load_prompt(
-        "intake_refine", draft=json.dumps(draft_wo_q, indent=1, ensure_ascii=False), qa=qa)}],
-        stage="intake", max_tokens=2000) if qs else draft_wo_q
+        "intake_refine", draft=json.dumps(draft, indent=1, ensure_ascii=False), qa=qa)}],
+        stage="intake", max_tokens=2000) if qs else dict(draft)
 
     notes: list[str] = []
     evidence_text = brief + " " + " ".join(c.answer for c in qs if c.source != "assumed")
     caps = _caps(final.get("capabilities") or {}, evidence_text, any(d.kind == "csv" for d in docs), notes)
 
-    def topics(items, prefix):
-        out = []
-        for i, t in enumerate((items or [])[:10]):
-            if isinstance(t, str):
-                t = {"topic": t}
-            out.append(Topic(id=f"{prefix}{i + 1}", topic=str(t.get("topic", "")), description=str(t.get("description", ""))))
-        return out
-
+    topics = _topics_from
     req = Requirements(
         agent_name=str(final.get("agent_name") or draft.get("agent_name") or "assistant"),
         brief=brief,
@@ -135,20 +165,35 @@ def run_intake(brief: str, docs: list[Document], llm: LLM, answer_fn: AnswerFn,
         clarifications=qs,
         assumptions=[str(a) for a in final.get("assumptions", [])] + notes,
     )
-    return req, {"catalogue": catalogue, "draft": draft}
+    return req, {"catalogue": catalogue, "draft": draft, "pre_check": [t.model_dump() for t in pre],
+                 "questions_raw": qout, "notes_mapping": mapped}
 
 
 # ---------------------------------------------------------------- groundability guard
 
-def groundability(req: Requirements, docs: list[Document], llm: LLM, log: Callable[[str], None] = print) -> Requirements:
-    """for each must-answer topic: retrieve, ask the model for VERBATIM supporting quotes, then verify
-    those quotes mechanically. a topic is only 'grounded' if a quote survives verification - so a model
-    that says 'yes it's covered' without being able to point at it doesn't get to pass the topic."""
+def check_topics(topics: list[Topic], docs: list[Document], llm: LLM, log: Callable[[str], None] = print) -> list[Topic]:
+    """for each topic: retrieve, ask the model for VERBATIM supporting quotes, then verify those quotes
+    mechanically. a topic is only 'grounded' if a quote survives verification - so a model that says
+    'yes it's covered' without being able to point at it doesn't get to pass the topic."""
     chunks = chunk_documents(docs, 220, 40)
     index = Index(chunks, RetrievalConfig(top_k=6))
     by_id = {c.id: c for c in chunks}
-    for t in req.must_answer:
-        hits, best = index.search(f"{t.topic}. {t.description}", k=6)
+    for t in topics:
+        # broad topics ("discounts, delivery charges, returns") need one query per part, or the parts that
+        # don't win the single query look "unsupported" even though the documents cover them
+        queries = [f"{t.topic}. {t.description}"]
+        parts = [p.strip() for p in re.split(r",|;|\band\b|\bor\b", t.description) if len(p.strip()) >= 4]
+        queries += [f"{t.topic} {p}" for p in parts[:5]]
+        seen, hits = set(), []
+        for rnd in range(6):
+            for q in queries:
+                res = index.search(q, k=6)[0]
+                if rnd < len(res) and res[rnd][0].id not in seen:
+                    seen.add(res[rnd][0].id)
+                    hits.append(res[rnd])
+            if len(hits) >= 9:
+                break
+        hits = hits[:9]
         passages = "\n\n".join(f"[{c.id}] ({c.doc} > {c.section})\n{c.text}" for c, _ in hits)
         out = llm.json([{"role": "user", "content": load_prompt(
             "ground_check", topic=t.topic, description=t.description or t.topic, passages=passages)}], stage="groundability")
@@ -179,7 +224,12 @@ def groundability(req: Requirements, docs: list[Document], llm: LLM, log: Callab
             t.note = (f"model claimed '{verdict}' but {rejected} quote(s) failed verification" if verdict != "no" and rejected
                       else str(out.get("missing", "") or "documents do not cover this"))[:300]
         log(f"  groundability {t.id} [{t.status}] {t.topic}")
+    return topics
 
+
+def groundability(req: Requirements, docs: list[Document], llm: LLM, log: Callable[[str], None] = print) -> Requirements:
+    """verify every must-answer topic; unsupported ones become flagged gaps and must-refuse topics."""
+    check_topics(req.must_answer, docs, llm, log)
     unsupported = [t for t in req.must_answer if t.status == "unsupported"]
     for t in unsupported:
         req.gaps.append(f"{t.id} '{t.topic}': {t.note}")

@@ -1,4 +1,9 @@
-currency: All prices are in US dollars, answer in USD.
-tone: Precise and businesslike. Always give the number first.
-escalation: Refer people to the Technical Superintendent for approvals, and to the purchasing team lead for anything else.
-audience: Purchasing officers and technical superintendents in the Kochi and Mumbai offices.
+# requester notes (free text). the intake interviewer maps these onto its own questions; anything they
+# don't cover falls back to the interviewer's default and is labelled "assumed" in the report.
+notes: |
+  Users are purchasing officers and technical superintendents in the Kochi and Mumbai offices.
+  All prices are in US dollars, so answer in USD. Be precise and businesslike, number first.
+  We don't have live supplier stock data anywhere, so the assistant must say so and tell people to ask the purchasing
+  team lead, who checks with the supplier's sales desk. It must not guess stock from the catalogue.
+  It should not approve orders or make purchasing decisions, only explain the policy. Approvals go to the Technical
+  Superintendent; anything else goes to the purchasing team lead.

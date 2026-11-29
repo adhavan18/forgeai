@@ -18,9 +18,6 @@ Draft the requirements. Be concrete and conservative:
   arithmetic = computing totals/quantities/costs; current_date = answers depend on today's date (deadlines, days until,
   lead-time arrival dates); live_weather = live weather/sea forecasts. For each true flag, quote the words of the brief
   that justify it in "justification".
-- questions: up to 6 clarifying questions you would ask the requester, most important first. Each must resolve a real
-  ambiguity that would change the assistant's behaviour, and must have a sensible default answer.
-
 Return JSON exactly in this shape:
 {
   "agent_name": "short name",
@@ -33,6 +30,5 @@ Return JSON exactly in this shape:
   "must_refuse": [{"topic": "...", "description": "why it must be refused / where to send the user"}],
   "capabilities": {"tabular_lookup": false, "arithmetic": false, "current_date": false, "live_weather": false,
                    "justification": {"<flag>": "<quoted words from the brief>"}},
-  "escalation_contact": "who to refer people to when the assistant cannot help (generic role if unknown)",
-  "questions": [{"question": "...", "resolves": "which field it pins down", "default": "assumption if unanswered"}]
+  "escalation_contact": "who to refer people to when the assistant cannot help (generic role if unknown)"
 }

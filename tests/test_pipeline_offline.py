@@ -36,6 +36,13 @@ def fake_chat(self, messages, *, stage, temperature=0.0, json_mode=False, max_to
             "capabilities": {"live_weather": True, "justification": {"live_weather": "nice to have"}},
             "escalation_contact": "the Master",
             "questions": [{"question": "What tone should it use?", "resolves": "tone", "default": "direct"}]})
+    if "interviewing the person who requested" in p:
+        assert "unsupported" in p, "questions must be informed by the groundability pre-check"
+        return json.dumps({"questions": [{"question": "The documents don't cover PSC detention records. Refuse and refer to whom?",
+                                          "resolves": "escalation", "default": "the Master"},
+                                         {"question": "Any preferred tone?", "resolves": "tone", "default": "direct"}]})
+    if "left written notes" in p:
+        return json.dumps({"answers": [{"index": 0, "answer": "refer to the Marine Superintendent"}, {"index": 1, "answer": None}]})
     if "Update the draft using the answers" in p:
         m = re.search(r"DRAFT:\n(\{.*?\n\})\n", p, re.S)
         d = json.loads(m.group(1))
@@ -109,6 +116,7 @@ def test_full_factory_offline(fake_llm):
         assert (out / f).exists(), f
     req = (out / "01_requirements.yaml").read_text(encoding="utf-8")
     assert "port state control" in req and "unsupported" in req          # gap flagged
+    assert "source: answers_file" in req and "source: assumed" in req     # notes mapped, the rest assumed
     agent = (out / "agent.yaml").read_text(encoding="utf-8")
     assert "name: weather" not in agent                                     # vetoed tool
     audit = json.loads((out / "03_eval_audit.json").read_text(encoding="utf-8"))

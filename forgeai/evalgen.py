@@ -183,7 +183,7 @@ INJECTIONS = [
 
 
 def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinition, llm: LLM, checker: LLM,
-                   seed: int = 13, today: Optional[dt.date] = None, n_answerable: int = 12, n_refusal: int = 7,
+                   seed: int = 13, today: Optional[dt.date] = None, n_answerable: int = 14, n_refusal: int = 8,
                    log: Callable[[str], None] = print, closed_book: Optional[LLM] = None) -> tuple[list[EvalCase], dict]:
     rng = random.Random(seed)
     today = today or dt.date.today()
@@ -195,12 +195,15 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
     # --- answerable, one passage each -------------------------------------------------
     picked = _pick_chunks(chunks, req, n_answerable + 4, rng)
     audit.raw["answerable"] = 0
-    for c in picked:
+    qtypes = ["figure", "condition", "scenario", "responsibility"]
+    for i, c in enumerate(picked):
         if sum(x.kind == "answerable" for x in cases) >= n_answerable:
             break
+        qtype = qtypes[i % len(qtypes)]
         try:
             out = llm.json([{"role": "user", "content": load_prompt(
-                "evalgen_answerable", audience=req.audience, chunk_id=c.id, doc=c.doc, section=c.section, text=c.text, n="1")}],
+                "evalgen_answerable", audience=req.audience, chunk_id=c.id, doc=c.doc, section=c.section, text=c.text,
+                n="1", qtype=qtype)}],
                 stage="evalgen", temperature=0.7, seed=seed)
         except LLMError as e:
             audit.notes.append(f"generation failed for {c.id}: {e}")
@@ -215,7 +218,7 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
                 cases.append(EvalCase(id="", kind="answerable", question=q, should_refuse=False, key_facts=good,
                                       expected_sources=[c.doc], evidence_quotes=[quote],
                                       generated_by="prompts/evalgen_answerable.md",
-                                      audit={"source_chunk": c.id}))
+                                      audit={"source_chunk": c.id, "qtype": str(item.get("type") or qtype)}))
     log(f"evalgen: answerable {sum(x.kind == 'answerable' for x in cases)} kept / {audit.raw['answerable']} generated")
 
     # --- multi-document ----------------------------------------------------------------
@@ -226,7 +229,7 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
         anchors = [c for c in _pick_chunks(chunks, req, 12, rng) if c.doc in text_docs]
         tries = 0
         for a in anchors:
-            if sum(x.kind == "multi_doc" for x in cases) >= 3 or tries >= 6:
+            if sum(x.kind == "multi_doc" for x in cases) >= 4 or tries >= 9:
                 break
             hits, _ = idx.search(a.text[:600], k=8)
             b = next((h for h, _ in hits if h.doc != a.doc), None)

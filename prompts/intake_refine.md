@@ -13,5 +13,8 @@ Rules:
 - If an answer adds a topic, add it. If an answer says something is out of scope, move it to must_refuse.
 - Capability flags may only be true if the brief or an answer actually needs them.
 
-Return the full updated JSON in the same shape as the draft (without "questions"), plus
+- If an answer says a topic the documents do not cover should be refused or referred elsewhere, keep it in
+  must_answer anyway (a later check moves it) but put the referral target into escalation_contact if given.
+
+Return the full updated JSON in the same shape as the draft, plus
 "assumptions": ["one line per assumed answer, phrased as a decision"].

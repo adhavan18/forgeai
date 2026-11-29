@@ -72,6 +72,8 @@ class StageStats:
     latency_s: float = 0.0
     json_repairs: int = 0
     json_failures: int = 0
+    cached_tokens: int = 0          # what the cache hits originally cost (so cost isn't under-reported)
+    cached_latency_s: float = 0.0
 
 
 @dataclass
@@ -97,6 +99,9 @@ class Usage:
             "cache_hits": sum(s.cache_hits for s in self.stages.values()),
             "latency_s": round(sum(s.latency_s for s in self.stages.values()), 1),
             "json_repairs": sum(s.json_repairs for s in self.stages.values()),
+            "cached_tokens": sum(s.cached_tokens for s in self.stages.values()),
+            "total_tokens_incl_cached": self.spent + sum(s.cached_tokens for s in self.stages.values()),
+            "total_latency_incl_cached_s": round(sum(s.latency_s + s.cached_latency_s for s in self.stages.values()), 1),
         }
         return out
 
@@ -228,6 +233,10 @@ class LLM:
             with USAGE._lock:
                 st.calls += 1
                 st.cache_hits += 1
+                # entries cached before cost tracking existed: estimate at ~4 chars per token
+                st.cached_tokens += int(hit["tokens"]) if "tokens" in hit else (
+                    sum(len(m["content"]) for m in messages) + len(hit["text"])) // 4
+                st.cached_latency_s += float(hit.get("latency", 0.0))
             return hit["text"]
         if USAGE.spent > USAGE.budget_tokens:
             raise BudgetExceeded(f"token budget {USAGE.budget_tokens} spent ({USAGE.spent})")
@@ -255,7 +264,7 @@ class LLM:
             st.prompt_tokens += pt
             st.completion_tokens += ct
             st.latency_s += dt
-        CACHE.put(key, {"text": text})
+        CACHE.put(key, {"text": text, "tokens": pt + ct, "latency": round(dt, 2)})
         return text
 
     def _post(self, body: dict) -> dict:

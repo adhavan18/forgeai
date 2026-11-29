@@ -176,12 +176,17 @@ def build_report(req: Requirements, defn: AgentDefinition, opt: dict, audit: dic
     # ---------------------------------------------------------------- cost
     L.append("## Cost\n")
     t = usage.get("_total", {})
-    L.append(f"{t.get('calls')} llm calls ({t.get('cache_hits')} cache hits), {t.get('tokens')} tokens of a "
-             f"{t.get('budget_tokens')} budget, {t.get('latency_s')}s model time, {t.get('json_repairs')} json repairs.\n")
-    L.append(_row("stage", "calls", "cache hits", "tokens", "seconds", "json repairs"))
-    L.append(_row(*["---"] * 6))
+    L.append(f"{t.get('calls')} llm calls. the full cost of producing these artifacts is about "
+             f"**{t.get('total_tokens_incl_cached')} tokens / {t.get('total_latency_incl_cached_s')}s of model time**; "
+             f"{t.get('cache_hits')} of the calls were served from the on-disk cache (identical inputs from an earlier "
+             f"run), so this particular run only spent {t.get('tokens')} new tokens of its {t.get('budget_tokens')} "
+             f"budget. {t.get('json_repairs')} json repairs.\n")
+    L.append(_row("stage", "calls", "cache hits", "tokens (new)", "tokens (incl. cached)", "seconds (incl. cached)", "json repairs"))
+    L.append(_row(*["---"] * 7))
     for k, v in usage.items():
         if k.startswith("_"):
             continue
-        L.append(_row(k, v["calls"], v["cache_hits"], v["prompt_tokens"] + v["completion_tokens"], round(v["latency_s"], 1), v["json_repairs"]))
+        new = v["prompt_tokens"] + v["completion_tokens"]
+        L.append(_row(k, v["calls"], v["cache_hits"], new, new + v.get("cached_tokens", 0),
+                      round(v["latency_s"] + v.get("cached_latency_s", 0), 1), v["json_repairs"]))
     return "\n".join(L) + "\n"
