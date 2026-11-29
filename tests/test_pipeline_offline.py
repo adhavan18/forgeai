@@ -115,3 +115,18 @@ def test_full_factory_offline(fake_llm):
     assert audit["final_total"] >= 10
     report = (out / "REPORT.md").read_text(encoding="utf-8")
     assert "What still fails" in report and "How far to trust the judge" in report
+
+    # factory vs hand-written baseline on the same eval set
+    from forgeai.factory import run_compare, run_regression
+    import shutil
+    base = fake_llm / "baselines"
+    base.mkdir()
+    txt = (ROOT / "baselines" / "sms_handwritten.yaml").read_text(encoding="utf-8")
+    txt = txt.replace("../data/demos/sms_assistant/docs", str((demo / "docs").resolve()).replace("\\", "/"))
+    (base / "hand.yaml").write_text(txt, encoding="utf-8")
+    assert run_compare(out, base / "hand.yaml", out / "COMPARISON.md", log=lambda m: None) == 0
+    assert "where the factory wins" in (out / "COMPARISON.md").read_text(encoding="utf-8")
+
+    # regression: changed documents, old eval set
+    assert run_regression(out, demo / "docs_v2", fake_llm / "reg", log=lambda m: None) == 0
+    assert "Broke" in (fake_llm / "reg" / "REGRESSION.md").read_text(encoding="utf-8")
