@@ -28,6 +28,14 @@ from .schemas import AgentTrace, CaseResult, EvalCase
 from .textutil import fact_in_text, norm, numbers, quote_in_text, sentences, support_score
 
 NEG = re.compile(r"\b(not|no|never|cannot|can't|isn't|aren't|won't|doesn't|don't|without|neither|nor)\b", re.I)
+# quantifier idioms that contain "no"/"not" but don't negate anything ("no more than two periods" == "at most two").
+# the paraphrase mutant caught the judge overruling these as negations.
+NEG_IDIOMS = re.compile(r"\b(?:no|not)\s+(?:more|less|later|earlier|fewer|greater|longer|shorter|sooner)\s+than\b"
+                        r"|\b(?:must|shall|should|may|does|do|will)?\s*not\s+exceed\w*\b|\bno\s+(?:later|earlier)\b", re.I)
+
+
+def has_negation(text: str) -> bool:
+    return bool(NEG.search(NEG_IDIOMS.sub(" ", text)))
 MONTHS = {m: i + 1 for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
                                           "september", "october", "november", "december"])}
 MONTHS.update({k[:3]: v for k, v in list(MONTHS.items())})
@@ -71,7 +79,7 @@ class Judge:
             return None if not (numbers(fact) and not numbers(fact) & numbers(answer)) else False
         # negation guard: the sentence carrying the fact must not negate it
         best = max(sentences(answer) or [answer], key=lambda s: fact_in_text(fact, s)[1])
-        if NEG.search(best) and not NEG.search(fact):
+        if has_negation(best) and not has_negation(fact):
             return None
         return True
 
@@ -92,7 +100,7 @@ class Judge:
         if numbers(fact) - numbers(span):
             notes.append(f"judge span for '{fact[:40]}' lacks the fact's numbers -> overruled")
             return False
-        if NEG.search(span) and not NEG.search(fact):
+        if has_negation(span) and not has_negation(fact):
             notes.append(f"judge span for '{fact[:40]}' is negated -> overruled")
             return False
         return True

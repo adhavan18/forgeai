@@ -110,6 +110,7 @@ about the grader
 - long, confident answers. facts only count through spans, so padding and "i am certain" earn nothing, and made-up numbers fail the grounding check
 - whether any of that works is measured, not assumed. `judge_reliability()` builds answers where the right verdict is known (correct, paraphrased by another model, correct but padded, number swapped, negated, facts dropped, missing citation, padded and confidently wrong) and measures how often each judge setup gets them right: deterministic only, llm only, combined. the table is in every report
 - this caught a real bug in my own judge. the first live run scored "correct but padded" answers at 0%: the grounding check treated harmless advice ("ask your supervisor if unsure") as an unsupported claim, so it was punishing length instead of ignoring it. now only sentences that make a specific claim (a rule, number, name or condition) can count as unsupported. the paraphrase mutant was added at the same time, because mutants that reuse the exact fact wording made the deterministic-only judge look perfect when it isn't
+- the paraphrase mutant then caught a second bug straight away: correct rewordings were failing half the time because my negation guard read "no more than two periods" and "no less than once every three months" as negations. quantifier idioms are excluded now, and there's a unit test for it
 
 about the optimizer
 

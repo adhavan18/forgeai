@@ -119,6 +119,15 @@ def test_dates_and_values():
     assert not value_in_answer("5002", "Total is USD 5,200.00")
 
 
+def test_negation_vs_quantifier_idioms():
+    from forgeai.judge import has_negation
+    assert not has_negation("rest can be divided into no more than two periods")
+    assert not has_negation("No less than once every three months")
+    assert not has_negation("the interval must not exceed 14 hours")
+    assert has_negation("a permit is not required for hot work")
+    assert has_negation("there is no early payment discount")
+
+
 def _case(**kw):
     base = dict(id="ANS-01", kind="answerable", question="How long is a permit valid?", should_refuse=False,
                 key_facts=["maximum of 8 hours"], expected_sources=["ptw.pdf"],
