@@ -1,8 +1,8 @@
-# forgeai
+﻿# forgeai
 
 an agent that builds agents, and then tries to prove itself wrong.
 
-you give it a one paragraph brief and a folder of documents. it asks you a few questions (5 max), checks whether the documents can actually back up what you asked for, and builds a declarative agent: system prompt, retrieval settings, tools and an output contract. then it writes its own test set, checks that test set, checks its own judge, runs a critic/optimizer loop, and hands back the agent with a report on what still fails and why.
+you give it a one paragraph brief and a folder of documents (pdf, docx, md, txt, html, csv, xlsx). it asks you a few questions (5 max), checks whether the documents can actually back up what you asked for, and builds a declarative agent: system prompt, retrieval settings, tools and an output contract. then it writes its own test set, checks that test set, checks its own judge, runs a critic/optimizer loop, and hands back the agent with a report on what still fails and why.
 
 everything runs on small open-weight models, and i built it assuming every model call can be wrong, including the ones that write the tests and the ones that grade them. so whenever a model claims something that can be checked with plain code, it gets checked.
 

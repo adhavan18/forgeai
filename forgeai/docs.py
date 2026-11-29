@@ -104,11 +104,41 @@ def load_folder(folder: Path) -> list[Document]:
             text, kind = raw.decode("utf8", "ignore"), "text"
         elif ext == ".docx":
             text, kind = _read_docx(p), "docx"
+        elif ext in (".html", ".htm"):
+            t = re.sub(r"(?is)<(script|style).*?</\1>", "", raw.decode("utf8", "ignore"))
+            t = re.sub(r"(?i)</(p|div|h[1-6]|li|tr|br)\s*>|<br\s*/?>", "\n", t)
+            t = re.sub(r"(?i)<h[1-6][^>]*>", "\n", t)
+            import html as _html
+            text, kind = _html.unescape(re.sub(r"<[^>]+>", "", t)), "text"
         elif ext == ".csv":
-            rows = list(csv.DictReader(io.StringIO(raw.decode("utf8", "ignore"))))
+            text_raw = raw.decode("utf-8-sig", "ignore")
+            try:
+                dialect = csv.Sniffer().sniff(text_raw[:4000], delimiters=",;\t|")
+            except csv.Error:
+                dialect = csv.excel
+            rows = [{(k or "").strip(): (v or "").strip() for k, v in r.items()}
+                    for r in csv.DictReader(io.StringIO(text_raw), dialect=dialect)]
             cols = list(rows[0].keys()) if rows else []
             text = "\n".join("; ".join(f"{k}: {v}" for k, v in r.items()) for r in rows)
             docs.append(Document(p.name, "csv", text, [], cols, rows, sha))
+            continue
+        elif ext in (".xlsx", ".xlsm"):
+            # every sheet becomes its own table, named file#sheet, so csv_lookup can query it
+            try:
+                import openpyxl
+                wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
+            except Exception as e:
+                print(f"[docs] skipping {p.name}: {e}")
+                continue
+            for ws in wb.worksheets:
+                vals = [[("" if v is None else str(v)).strip() for v in row] for row in ws.iter_rows(values_only=True)]
+                vals = [r for r in vals if any(r)]
+                if len(vals) < 2:
+                    continue
+                cols = [c or f"col{i + 1}" for i, c in enumerate(vals[0])]
+                rows = [dict(zip(cols, r)) for r in vals[1:]]
+                text = "\n".join("; ".join(f"{k}: {v}" for k, v in r.items()) for r in rows)
+                docs.append(Document(f"{p.name}#{ws.title}", "csv", text, [], cols, rows, sha))
             continue
         else:
             continue

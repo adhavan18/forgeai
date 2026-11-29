@@ -46,6 +46,26 @@ def test_csv_lookup_on_demo_catalogue():
     assert "error" in csv_lookup({"filters": {"colour": "red"}, "file": "spares_catalogue.csv"}, ctx)
 
 
+def test_unseen_formats_load(tmp_path):
+    """the review folder could hold anything: excel, html, semicolon csv, docx."""
+    import openpyxl
+    from forgeai.docs import load_folder
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "parts"
+    ws.append(["part_no", "price"])
+    ws.append(["A-1", 12.5])
+    wb.save(tmp_path / "cat.xlsx")
+    (tmp_path / "p.html").write_text("<html><style>x{}</style><h1>Leave</h1><p>21 days &amp; more</p></html>", encoding="utf-8")
+    (tmp_path / "s.csv").write_text("id;name\n1;pump\n", encoding="utf-8")
+    docs = {d.name: d for d in load_folder(tmp_path)}
+    assert docs["cat.xlsx#parts"].rows == [{"part_no": "A-1", "price": "12.5"}]
+    assert "21 days & more" in docs["p.html"].text and "x{}" not in docs["p.html"].text
+    assert docs["s.csv"].rows == [{"id": "1", "name": "pump"}]
+    out = csv_lookup({"filters": {"part_no": "A-1"}}, ToolContext(tmp_path))
+    assert out["rows"][0]["price"] == "12.5"
+
+
 def test_current_date_is_pinnable():
     ctx = ToolContext(PROC, today=dt.date(2026, 11, 29))
     out = current_date({"add_days": 21}, ctx)
