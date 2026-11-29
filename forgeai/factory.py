@@ -42,6 +42,8 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     today = today or dt.date.today()
     builder, agent_llm, judge_llm = LLM("builder"), LLM("agent"), LLM("judge")
     log(f"models: builder={builder.spec} agent={agent_llm.spec} judge={judge_llm.spec}")
+    from . import optimizer as _opt
+    _opt.PROGRESS = log
     brief = brief_path.read_text(encoding="utf-8").strip()
     docs = load_folder(docs_dir)
     if not docs:

@@ -168,10 +168,12 @@ def _throttle(spec: str, tokens: int) -> None:
     """sliding-window token limiter per model, so worker threads pace themselves instead of eating 429s."""
     if spec.startswith("ollama:"):
         return
+    # monotonic clock on purpose: with time.time() a wall-clock jump backwards (laptop sleep + time sync)
+    # turned "wait a few seconds" into "wait for hours" and froze a whole run. waits are also capped.
     while True:
         with _WLOCK:
-            now = time.time()
-            win = [(t, n) for t, n in _WINDOW.get(spec, []) if now - t < 60]
+            now = time.monotonic()
+            win = [(t, n) for t, n in _WINDOW.get(spec, []) if 0 <= now - t < 60]
             used = sum(n for _, n in win)
             if used + tokens <= _TPM or not win:
                 win.append((now, tokens))
@@ -179,7 +181,7 @@ def _throttle(spec: str, tokens: int) -> None:
                 return
             wait = 60 - (now - win[0][0]) + 0.2
             _WINDOW[spec] = win
-        time.sleep(max(0.2, wait))
+        time.sleep(min(61.0, max(0.2, wait)))
 
 
 class Cache:

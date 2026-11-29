@@ -33,13 +33,23 @@ WORKERS = int(os.getenv("FORGE_WORKERS", "3"))
 
 # ------------------------------------------------------------------ evaluation
 
+PROGRESS: Callable[[str], None] = lambda m: None   # set by the factory so long evals show signs of life
+
+
 def evaluate(defn: AgentDefinition, cases: list[EvalCase], agent_llm: LLM, judge: Judge, base_dir: Path,
              today=None, stage: str = "eval") -> list[tuple[EvalCase, AgentTrace, CaseResult]]:
     agent = Agent(defn, agent_llm, base_dir=base_dir, today=today)
+    done = [0]
+    lock = __import__("threading").Lock()
 
     def one(c: EvalCase):
         tr = agent.answer(c.question, stage=f"{stage}_agent")
-        return c, tr, judge.judge(c, tr)
+        res = c, tr, judge.judge(c, tr)
+        with lock:
+            done[0] += 1
+            if done[0] % 5 == 0 or done[0] == len(cases):
+                PROGRESS(f"  {stage}: {done[0]}/{len(cases)} cases")
+        return res
 
     workers = 1 if agent_llm.provider == "ollama" else WORKERS
     with cf.ThreadPoolExecutor(workers) as ex:
