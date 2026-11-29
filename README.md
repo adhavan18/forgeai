@@ -108,7 +108,8 @@ about the grader
 
 - the judge saying yes without evidence. it has to return the part of the answer that states the fact, and that gets verified. missing spans, wrong numbers or negated spans get overruled
 - long, confident answers. facts only count through spans, so padding and "i am certain" earn nothing, and made-up numbers fail the grounding check
-- whether any of that works is measured, not assumed. `judge_reliability()` builds answers where the right verdict is known (correct, correct but padded, number swapped, negated, facts dropped, missing citation, padded and confidently wrong) and measures how often each judge setup gets them right: deterministic only, llm only, combined. the table is in every report
+- whether any of that works is measured, not assumed. `judge_reliability()` builds answers where the right verdict is known (correct, paraphrased by another model, correct but padded, number swapped, negated, facts dropped, missing citation, padded and confidently wrong) and measures how often each judge setup gets them right: deterministic only, llm only, combined. the table is in every report
+- this caught a real bug in my own judge. the first live run scored "correct but padded" answers at 0%: the grounding check treated harmless advice ("ask your supervisor if unsure") as an unsupported claim, so it was punishing length instead of ignoring it. now only sentences that make a specific claim (a rule, number, name or condition) can count as unsupported. the paraphrase mutant was added at the same time, because mutants that reuse the exact fact wording made the deterministic-only judge look perfect when it isn't
 
 about the optimizer
 

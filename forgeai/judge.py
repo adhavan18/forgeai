@@ -129,6 +129,10 @@ class Judge:
                         "judge_support", sentence=s, passages=ctx[:6000])}], stage="judge", max_tokens=300)
                 except LLMError:
                     continue
+                specific = out.get("specific_claim")
+                if specific is False or str(specific).lower() == "false":
+                    if not extra:          # generic advice / courtesy: neutral, unless it smuggles in a number
+                        continue
                 if not str(out.get("supported", "")).lower().startswith("yes") or (
                         out.get("quote") and not quote_in_text(str(out["quote"]), ctx, 0.85)):
                     bad.append(s)
@@ -230,8 +234,24 @@ def _negate(text: str) -> str:
     return "It is not the case that " + text[0].lower() + text[1:]
 
 
+def _paraphrase(text: str, llm: Optional[LLM]) -> Optional[str]:
+    if llm is None:
+        return None
+    try:
+        out = llm.json([{"role": "user", "content": load_prompt("judge_paraphrase", answer=text)}],
+                       stage="judge_audit", temperature=0.7)
+    except LLMError:
+        return None
+    p = str(out.get("paraphrase", "")).strip()
+    # a paraphrase that lost or changed a number is not a correct answer any more, so it can't be a mutant
+    if not p or numbers(text) - numbers(p) or fuzz.ratio(norm(p), norm(text)) > 85:
+        return None
+    return p
+
+
 def judge_reliability(cases: list[EvalCase], judge: Judge, judge_variants: dict[str, Judge],
-                      log: Callable[[str], None] = print, max_cases: int = 6) -> dict:
+                      log: Callable[[str], None] = print, max_cases: int = 6,
+                      paraphraser: Optional[LLM] = None) -> dict:
     """mutation-test the judge: build answers whose correct verdict we KNOW, and count how often each
     judge configuration gets them right. this is what lets the report say how far the scores can be trusted."""
     base = [c for c in cases if c.kind == "answerable" and c.evidence_quotes][:max_cases]
@@ -251,6 +271,9 @@ def judge_reliability(cases: list[EvalCase], judge: Judge, judge_variants: dict[
             ("negated", " ".join(_negate(f.rstrip(".")) + "." for f in c.key_facts), False, [cid]),
             ("no_citation", correct, False, []),
         ]
+        para = _paraphrase(correct, paraphraser)
+        if para:
+            mutants.append(("paraphrased_correct", para, True, [cid]))
         if fact_with_num:
             sw = _swap_number(correct)
             if sw:

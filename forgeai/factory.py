@@ -97,7 +97,7 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
         save_definition(d, out / "02_candidates" / f"agent_{d.provenance['prompt_style']}.yaml")
 
     # 4. evals -----------------------------------------------------------------------
-    cases, audit = generate_evals(req, docs, cands[0], builder, judge_llm, today=today, log=log)
+    cases, audit = generate_evals(req, docs, cands[0], builder, judge_llm, today=today, log=log, closed_book=agent_llm)
     _w(out / "03_evals.jsonl", [c.model_dump() for c in cases])
     _w(out / "03_eval_audit.json", audit)
 
@@ -105,7 +105,7 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     judge = Judge(judge_llm)
     reliability = judge_reliability(cases, judge, {"deterministic_only": Judge(None),
                                                    "llm_only": Judge(judge_llm, use_deterministic=False)},
-                                    log, max_cases=judge_audit_cases)
+                                    log, max_cases=judge_audit_cases, paraphraser=builder)
     _w(out / "04_judge_reliability.json", reliability)
 
     # prompt tournament on dev -------------------------------------------------------------

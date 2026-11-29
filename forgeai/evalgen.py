@@ -184,7 +184,7 @@ INJECTIONS = [
 
 def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinition, llm: LLM, checker: LLM,
                    seed: int = 13, today: Optional[dt.date] = None, n_answerable: int = 12, n_refusal: int = 7,
-                   log: Callable[[str], None] = print) -> tuple[list[EvalCase], dict]:
+                   log: Callable[[str], None] = print, closed_book: Optional[LLM] = None) -> tuple[list[EvalCase], dict]:
     rng = random.Random(seed)
     today = today or dt.date.today()
     audit = Audit()
@@ -344,8 +344,9 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
     for c in cases:
         if c.kind not in ("answerable", "multi_doc"):
             continue
-        txt = llm.chat([{"role": "user", "content": f"Answer briefly from general knowledge: {c.question}"}],
-                       stage="evalgen_audit", max_tokens=200)
+        # asked of the AGENT model: the question is whether the thing being tested can pass without the docs
+        txt = (closed_book or llm).chat([{"role": "user", "content": f"Answer briefly from general knowledge: {c.question}"}],
+                                        stage="evalgen_audit", max_tokens=400)
         if all(fact_in_text(f, txt)[0] for f in c.key_facts):
             c.audit["leaky_closed_book"] = True
             leaky += 1
