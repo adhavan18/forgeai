@@ -276,6 +276,7 @@ def judge_reliability(cases: list[EvalCase], judge: Judge, judge_variants: dict[
     base = [c for c in cases if c.kind == "answerable" and c.evidence_quotes][:max_cases]
     results: dict[str, dict[str, list[int]]] = {}
     examples = []
+    tasks = []      # (case, mutant name, trace, should_pass): built first, graded in parallel below
     for c in base:
         quote = c.evidence_quotes[0]
         cid = c.audit.get("source_chunk", "src#000")
@@ -299,12 +300,23 @@ def judge_reliability(cases: list[EvalCase], judge: Judge, judge_variants: dict[
                 mutants.append(("number_swapped", sw, False, [cid]))
                 mutants.append(("verbose_confident_wrong", sw + " " + FILLER + " " + CONFIDENT, False, [cid]))
         for name, ans, should_pass, cites in mutants:
-            tr = tr0.model_copy(update={"answer": ans, "citations": cites})
-            for jname, j in {"combined": judge, **judge_variants}.items():
-                verdict = j.judge(c, tr).passed
-                results.setdefault(jname, {}).setdefault(name, []).append(int(verdict == should_pass))
+            tasks.append((c, name, tr0.model_copy(update={"answer": ans, "citations": cites}), should_pass))
             if len(examples) < 12:
                 examples.append({"case": c.id, "mutant": name, "answer": ans[:200], "should_pass": should_pass})
+
+    # every (mutant, judge config) verdict is independent, so they're graded in parallel; the client-side rate
+    # limiter keeps the burst inside the provider's per-minute allowance. results are identical to a serial run.
+    import concurrent.futures as cf
+    configs = {"combined": judge, **judge_variants}
+    jobs = [(t, jname) for t in tasks for jname in configs]
+
+    def grade(job):
+        (c, name, tr, should_pass), jname = job
+        return jname, name, int(configs[jname].judge(c, tr).passed == should_pass)
+
+    with cf.ThreadPoolExecutor(4) as ex:
+        for jname, name, ok in ex.map(grade, jobs):
+            results.setdefault(jname, {}).setdefault(name, []).append(ok)
     table = {j: {m: round(sum(v) / len(v), 3) for m, v in ms.items()} for j, ms in results.items()}
     overall = {j: round(sum(sum(v) for v in ms.values()) / max(1, sum(len(v) for v in ms.values())), 3)
                for j, ms in results.items()}
