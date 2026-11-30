@@ -508,6 +508,15 @@ function follow(job) {
   es.onerror = () => toast("Lost the live stream. The build keeps running on the server.");
 }
 $("#newBtn").addEventListener("click", () => go("#/build"));
+if (STATIC) {
+  // the snapshot ships with the demo video next to it
+  const v = document.createElement("a");
+  v.className = "btn ghost";
+  v.href = "forgeai_demo.mp4";
+  v.textContent = "Watch the demo";
+  v.style.textDecoration = "none";
+  $(".nav-right").insertBefore(v, $("#askBtn"));
+}
 (() => {
   const saved = localStorage.getItem("forge-theme");
   if (saved) document.documentElement.dataset.theme = saved;

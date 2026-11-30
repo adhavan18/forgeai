@@ -1,0 +1,36 @@
+[
+  {
+    "iteration": 1,
+    "operator": "grounding_firewall",
+    "target": "strict_grounding",
+    "category": "hallucination",
+    "addressed_cases": [
+      "AMB-07",
+      "TOO-21"
+    ],
+    "why": "answers contained figures that appear in no passage or tool result; runtime now drops such sentences | fixed ['TOO-21'] broke -",
+    "before": false,
+    "after": true,
+    "status": "accepted",
+    "score_before": 0.857,
+    "score_after": 0.929
+  },
+  {
+    "iteration": 2,
+    "operator": "add_rules:answer_rules",
+    "target": "prompt.answer_rules",
+    "category": "hallucination",
+    "addressed_cases": [
+      "AMB-07"
+    ],
+    "why": "These rules force the assistant to avoid creating unsupported numbers or claims by requiring strict adherence to the source text and prohibiting inference. | fixed - broke -",
+    "before": "Provide the exact figure or step first, then any conditions or exceptions as stated in the source documents. Use the user's terminology (e.g., \"precaution decision criteria\", \"ballast adjustments\"). Cite only what is present in the documents; do not invent policies or data. Keep responses brief and to the point.\nAnswer ONLY from the passages provided with each question (and tool results, when a tool was used). If the passages do not contain the answer, refuse with the refusal message instead of guessing - a wrong answer is worse than no answer. Never use outside knowledge for facts, numbers, names or rules.",
+    "after": [
+      "If the provided passages do not explicitly state a numeric condition or outcome, do not infer or extrapolate; answer only with the exact information present.",
+      "When the passage contains a conditional statement, repeat the condition and its consequence exactly as given; do not add any additional qualifiers or conclusions."
+    ],
+    "status": "accepted",
+    "score_before": 0.929,
+    "score_after": 0.929
+  }
+]

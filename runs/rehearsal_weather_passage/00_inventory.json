@@ -1,0 +1,22 @@
+{
+  "documents": [
+    {
+      "name": "heavy_weather_guidance.md",
+      "kind": "text",
+      "words": 310,
+      "sha": "47941405eb89",
+      "headings": [
+        "NAV-G-03 Heavy Weather and Passage Planning Guidance",
+        "1. Purpose",
+        "2. Forecast Checks",
+        "3. Preparation for Heavy Weather",
+        "4. Speed and Heading",
+        "5. Tropical Revolving Storms",
+        "6. Port Arrival"
+      ]
+    }
+  ],
+  "total_words": 310,
+  "median_section_words": 45,
+  "has_tabular": false
+}

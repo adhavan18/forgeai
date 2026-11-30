@@ -1,0 +1,18 @@
+[
+  {
+    "style": "strict",
+    "pass_rate": 0.857,
+    "hallucination_rate": 0.143,
+    "refusal_accuracy": 1.0,
+    "mean_fact_recall": 1.0,
+    "winner": true
+  },
+  {
+    "style": "helpful",
+    "pass_rate": 0.857,
+    "hallucination_rate": 0.143,
+    "refusal_accuracy": 1.0,
+    "mean_fact_recall": 1.0,
+    "winner": false
+  }
+]

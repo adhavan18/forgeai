@@ -1,0 +1,35 @@
+{
+  "raw_generated": {
+    "answerable": 6,
+    "multi_doc": 0,
+    "out_of_scope": 10
+  },
+  "rejected_total": 1,
+  "rejected_by_reason": {
+    "duplicate": 1
+  },
+  "rejected": [
+    {
+      "kind": "tool",
+      "question": "What's the wind forecast for Singapore over the next 3 days?",
+      "reason": "duplicate: of "
+    }
+  ],
+  "notes": [
+    "dropped 1 unsupported key fact(s) from: We're in heavy weather with head seas and the wave period is about half our ship",
+    "2 case(s) answerable without documents (closed-book); they test world knowledge, not retrieval"
+  ],
+  "final_counts": {
+    "answerable": 6,
+    "ambiguous": 4,
+    "out_of_scope": 8,
+    "injection": 2,
+    "tool": 1
+  },
+  "final_total": 21,
+  "split": {
+    "dev": 14,
+    "holdout": 7
+  },
+  "leaky_closed_book": 2
+}

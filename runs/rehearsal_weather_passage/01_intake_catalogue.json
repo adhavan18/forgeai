@@ -1,0 +1,233 @@
+{
+  "catalogue": [
+    {
+      "name": "heavy_weather_guidance.md",
+      "kind": "text",
+      "words": 310,
+      "summary": "The document provides guidance for ship masters and navigating officers on preparing for and handling heavy weather during voyages, supplementing passage planning with specific actions and checks. It is intended for the navigation department of a fleet management company and outlines procedures for forecasts, preparations, speed, heading, tropical storms, and port arrival under adverse conditions.",
+      "topics": [
+        "purpose of heavy weather guidance",
+        "weather forecast checking intervals",
+        "pre-departure preparations for Beaufort force 7+ winds",
+        "adjusting ballast and securing cargo",
+        "speed reduction and heading adjustments in heavy seas",
+        "avoiding parametric rolling",
+        "minimum distance from tropical revolving storms",
+        "recommended heading when in a storm's dangerous semicircle",
+        "pilot boarding suspension criteria",
+        "contacting agents before arrival in strong winds"
+      ],
+      "kind_of_facts": [
+        "procedures",
+        "time intervals",
+        "wind force thresholds",
+        "distance requirements",
+        "speed and heading recommendations",
+        "ballast adjustment guidelines",
+        "pilotage suspension conditions",
+        "communication timelines"
+      ]
+    }
+  ],
+  "draft": {
+    "agent_name": "HeavyWeatherAssistant",
+    "purpose": "Provide deck officers with guidance on heavy weather and passage planning and check live forecasts for the next port of call.",
+    "audience": "Deck officers and navigating officers on merchant vessels",
+    "tone": "Clear, concise, and professional",
+    "scope_in": [
+      "Explain the company's heavy-weather guidance",
+      "Show how to check live wind and weather forecasts for the upcoming port",
+      "Help decide whether heavy-weather precautions are required",
+      "Detail pre-departure preparations for Beaufort force 7+ winds",
+      "Describe ballast and cargo-securing adjustments",
+      "Give speed and heading recommendations in heavy seas"
+    ],
+    "scope_out": [
+      "Legal liability or compliance advice",
+      "Personal medical or safety advice for crew members",
+      "Financial cost estimates or budgeting",
+      "Crew scheduling or HR matters",
+      "Detailed meteorological analysis beyond the provided forecast"
+    ],
+    "must_answer": [
+      {
+        "topic": "Heavy weather guidance overview",
+        "description": "Summarize the purpose, key procedures, and checks required by the company's heavy-weather guidance document."
+      },
+      {
+        "topic": "Live forecast retrieval",
+        "description": "Show how to obtain the current wind and weather forecast for the next port of call."
+      },
+      {
+        "topic": "Precaution decision criteria",
+        "description": "Explain which forecast thresholds trigger heavy-weather precautions such as speed reduction, heading change, or pilot suspension."
+      },
+      {
+        "topic": "Pre-departure preparations",
+        "description": "List actions required before departure when Beaufort force 7+ winds are forecast, including ballast and cargo securing."
+      },
+      {
+        "topic": "Ballast and cargo adjustments",
+        "description": "Detail how to adjust ballast and secure cargo to meet the guidance during heavy weather."
+      },
+      {
+        "topic": "Speed and heading recommendations",
+        "description": "Provide the recommended speed limits and heading adjustments for various sea states and wind forces."
+      }
+    ],
+    "must_refuse": [
+      {
+        "topic": "Legal liability advice",
+        "description": "The assistant cannot give legal or compliance opinions; refer to the company's legal department."
+      },
+      {
+        "topic": "Medical or personal safety advice",
+        "description": "Health and personal safety questions are out of scope; direct the user to the ship's medical officer."
+      },
+      {
+        "topic": "Financial cost or budgeting",
+        "description": "Cost calculations are not covered by the guidance; refer to the finance department."
+      },
+      {
+        "topic": "Crew scheduling or HR matters",
+        "description": "Personnel scheduling is outside the navigation scope; refer to the HR manager."
+      },
+      {
+        "topic": "Detailed meteorological modeling",
+        "description": "In-depth weather modeling beyond the live forecast is beyond the assistant's capability; suggest a professional meteorologist."
+      }
+    ],
+    "capabilities": {
+      "tabular_lookup": false,
+      "arithmetic": false,
+      "current_date": false,
+      "live_weather": true,
+      "justification": {
+        "live_weather": "\"check the live wind and weather forecast for the next port of call\""
+      }
+    },
+    "escalation_contact": "Senior Navigation Officer or Fleet Operations Manager"
+  },
+  "pre_check": [
+    {
+      "id": "R1",
+      "topic": "Heavy weather guidance overview",
+      "description": "Summarize the purpose, key procedures, and checks required by the company's heavy-weather guidance document.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "heavy-weather-guidance#001",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "This guidance helps Masters and navigating officers prepare for and respond to heavy weather. It supplements the passage plan and does not replace the Master's judgement."
+        },
+        {
+          "chunk_id": "heavy-weather-guidance#002",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "The officer of the watch must check the weather forecast for the next 72 hours before departure and at least every 12 hours during the voyage."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R2",
+      "topic": "Live forecast retrieval",
+      "description": "Show how to obtain the current wind and weather forecast for the next port of call.",
+      "status": "partial",
+      "evidence": [
+        {
+          "chunk_id": "heavy-weather-guidance#002",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "The officer of the watch must check the weather forecast for the next 72 hours before departure and at least every 12 hours during the voyage."
+        },
+        {
+          "chunk_id": "heavy-weather-guidance#006",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "Masters should contact the agent at least 24 hours before arrival to confirm the pilotage and berthing situation if strong winds are forecast."
+        }
+      ],
+      "note": "The passages do not explain how to actually obtain the current wind and weather forecast for the next port of call (e.g., which services, tools, or sources to use)."
+    },
+    {
+      "id": "R3",
+      "topic": "Precaution decision criteria",
+      "description": "Explain which forecast thresholds trigger heavy-weather precautions such as speed reduction, heading change, or pilot suspension.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "heavy-weather-guidance#002",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "If the forecast shows sustained winds of Beaufort force 7 or more on the planned route, the Master must review the passage plan and inform the Marine Superintendent."
+        },
+        {
+          "chunk_id": "heavy-weather-guidance#006",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "Pilot boarding may be suspended by the port when winds exceed 30 knots."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R4",
+      "topic": "Pre-departure preparations",
+      "description": "List actions required before departure when Beaufort force 7+ winds are forecast, including ballast and cargo securing.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "heavy-weather-guidance#003",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "When winds of Beaufort force 7 or more are expected within 24 hours, all deck cargo lashings must be checked and tightened, loose equipment secured, and weather-tight doors and hatches closed. Ballast must be adjusted to keep the propeller immersed and to avoid a metacentric height that causes violent rolling."
+        },
+        {
+          "chunk_id": "heavy-weather-guidance#002",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "The officer of the watch must check the weather forecast for the next 72 hours before departure and at least every 12 hours during the voyage."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R5",
+      "topic": "Ballast and cargo adjustments",
+      "description": "Detail how to adjust ballast and secure cargo to meet the guidance during heavy weather.",
+      "status": "partial",
+      "evidence": [
+        {
+          "chunk_id": "heavy-weather-guidance#003",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "When winds of Beaufort force 7 or more are expected within 24 hours, all deck cargo lashings must be checked and tightened, loose equipment secured, and weather-tight doors and hatches closed."
+        },
+        {
+          "chunk_id": "heavy-weather-guidance#003",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "Ballast must be adjusted to keep the propeller immersed and to avoid a metacentric height that causes violent rolling."
+        }
+      ],
+      "note": "Specific step-by-step procedures for adjusting ballast levels and detailed methods for securing different types of cargo are not provided."
+    },
+    {
+      "id": "R6",
+      "topic": "Speed and heading recommendations",
+      "description": "Provide the recommended speed limits and heading adjustments for various sea states and wind forces.",
+      "status": "partial",
+      "evidence": [
+        {
+          "chunk_id": "heavy-weather-guidance#004",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "In heavy weather the Master should reduce speed and alter heading to keep the sea about 20 to 30 degrees off the bow."
+        },
+        {
+          "chunk_id": "heavy-weather-guidance#004",
+          "doc": "heavy_weather_guidance.md",
+          "quote": "Parametric rolling is a risk for container ships in head or following seas when the wave period is close to half the ship's natural roll period; in that case, both speed and heading must be changed."
+        }
+      ],
+      "note": "Specific recommended speed limits and heading adjustments for different sea states and wind forces are not provided."
+    }
+  ],
+  "questions_raw": {
+    "question": "Which specific weather service or tool should the assistant reference for obtaining the live wind and weather forecast for the next port of call (e.g., METAR, NAVTEX, an online API, or a company-provided system)?",
+    "resolves": "must_answer[1].description",
+    "default": "Use publicly available METAR/TAF data accessed via a standard maritime weather API."
+  },
+  "notes_mapping": {}
+}

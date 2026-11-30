@@ -1,0 +1,118 @@
+{
+  "cases_used": [
+    "ANS-01",
+    "ANS-02",
+    "ANS-03"
+  ],
+  "accuracy_by_mutant": {
+    "combined": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "deterministic_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 0.333,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "llm_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    }
+  },
+  "overall": {
+    "combined": 1.0,
+    "deterministic_only": 0.9,
+    "llm_only": 1.0
+  },
+  "examples": [
+    {
+      "case": "ANS-01",
+      "mutant": "correct",
+      "answer": "at least every 12 hours during the voyage.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_correct",
+      "answer": "at least every 12 hours during the voyage. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "negated",
+      "answer": "It is not the case that at least every 12 hours during the voyage.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "no_citation",
+      "answer": "at least every 12 hours during the voyage.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "paraphrased_correct",
+      "answer": "no less often than once every twelve hours throughout the trip.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "number_swapped",
+      "answer": "at least every 25 hours during the voyage.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_confident_wrong",
+      "answer": "at least every 25 hours during the voyage. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead. I have double-checked this and I am comp",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "correct",
+      "answer": "check and tighten all deck cargo lashings. secure loose equipment. close weather-tight doors and hatches.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "verbose_correct",
+      "answer": "check and tighten all deck cargo lashings. secure loose equipment. close weather-tight doors and hatches. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checki",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "negated",
+      "answer": "It is not the case that check and tighten all deck cargo lashings. It is not the case that secure loose equipment. It is not the case that close weather-tight doors and hatches.",
+      "should_pass": false
+    }
+  ]
+}
