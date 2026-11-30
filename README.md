@@ -2,9 +2,24 @@
 
 an agent that builds agents, and then tries to prove itself wrong.
 
-you give it a one paragraph brief and a folder of documents (pdf, docx, md, txt, html, csv, xlsx). it asks you a few questions (5 max), checks whether the documents can actually back up what you asked for, and builds a declarative agent: system prompt, retrieval settings, tools and an output contract. then it writes its own test set, checks that test set, checks its own judge, runs a critic/optimizer loop, and hands back the agent with a report on what still fails and why.
+## the assignment, in plain words
 
-everything runs on small open-weight models, and i built it assuming every model call can be wrong, including the ones that write the tests and the ones that grade them. so whenever a model claims something that can be checked with plain code, it gets checked.
+oceanai's platform lets an admin set up an ai assistant by hand: write the prompt, attach documents, pick tools. the assignment was to automate that. someone writes one paragraph ("i need an assistant that answers hr policy questions for shore staff") and drops in a folder of documents. the system has to build a working assistant by itself, test it like a qa engineer, fix what it can, and hand back the assistant with an honest report of how good it is. at the review they bring a brief and documents i've never seen, and it has to run unattended.
+
+## what i built
+
+forgeai does that in eight stages, and the main idea is that it doesn't trust itself. every stage runs on small open models that make mistakes, including the stages that write the tests and grade them. so wherever a model claims something that plain code can check (a quote, a number, a citation, a test's expected answer), the code checks it.
+
+what you get back from one run:
+
+- **requirements** the factory wrote after interviewing you, with every requested topic checked against the documents. topics the documents can't support are flagged, and the assistant refuses them instead of making things up
+- **the assistant itself** (`agent.yaml`): its prompt, how it searches the documents, which tools it may use (only the ones the brief needs), and the shape of its answers. any runner can load it
+- **a test set it wrote and then audited**, plus a test of its own grader
+- **a report** with the score on questions it never trained on, every fix it tried (kept or rolled back), and what still fails and why
+
+two complete demo runs are in `runs/`, and `python -m forgeai chat runs/<run>/agent.yaml` talks to either assistant.
+
+## how it works
 
 ```
 brief + docs
@@ -25,6 +40,17 @@ brief + docs
 prompt tournament (dev)  ->  [6] critic/optimizer x3 (dev)  ->  holdout check  ->  [7] REPORT.md
                                                                                  [8] forgeai chat agent.yaml
 ```
+
+in plain words:
+
+1. **intake** reads every document, drafts what the assistant should and shouldn't answer, and asks you up to 5 questions. it asks them *after* checking the documents, so it can say "your documents don't cover x, should it refuse that?"
+2. **groundability guard** looks for proof of each topic in the documents. the model has to quote the passage word for word, and code checks the quote exists. no quote, no topic
+3. **generator** writes the assistant. the model writes the wording, code picks the search settings and the tools. a tool is attached only if the brief asks for it and it can actually work (no csv, no csv tool)
+4. **eval set** writes 30-ish test questions from the documents (facts, conditions, real-life scenarios, wrong assumptions, two-document questions, things it must refuse, prompt injection), then throws out bad ones: made-up quotes, answers not in the source, questions that give the answer away
+5. **judge test** grades the grader first, on answers where the right verdict is known (paraphrased, padded, a number swapped, negated…). if the judge can't tell those apart, its scores mean nothing
+6. **tournament** writes 2-3 versions of the prompt and keeps the one that scores best on the practice questions
+7. **optimizer** labels every failure (couldn't find it, prompt problem, made something up, refused wrongly), tries one targeted fix per label, and keeps a fix only if it repairs more than it breaks. three rounds max
+8. **report** scores the final assistant on held-back questions it never saw during fixing, and writes down what still fails
 
 ## running it
 

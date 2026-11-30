@@ -36,7 +36,7 @@ function toast(m) {
 }
 const dot = (k) => `<span class="dot ${k}"></span>`;
 function status(s) {
-  const m = { grounded: ["pass", "grounded"], partial: ["hold", "partial"], unsupported: ["fail", "unsupported"] }[s] || ["", s];
+  const m = { grounded: ["pass", "grounded"], partial: ["hold", "partial"], unsupported: ["fail", "unsupported"], tool: ["ember", "tool-backed"] }[s] || ["", s];
   return `<span class="status">${dot(m[0])}${esc(m[1])}</span>`;
 }
 addEventListener("scroll", () => $("#nav").classList.toggle("scrolled", scrollY > 8), { passive: true });

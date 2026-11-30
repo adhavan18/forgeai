@@ -106,6 +106,26 @@ def test_worst_case_model_only_gets_justified_capabilities(path, expected):
     assert got == want, (path, got)
 
 
+def test_tool_backed_topic_is_not_a_gap(monkeypatch):
+    """'order totals' aren't written in any document, the calculator computes them. the guard must keep the
+    topic (as tool-backed) instead of moving it to must-refuse; a real gap like live stock must still be flagged."""
+    from forgeai import intake
+    from forgeai.schemas import Topic
+    req = _req(Capabilities(arithmetic=True, tabular_lookup=True))
+    req.must_answer = [Topic(id="R1", topic="order_total", description="calculate the total cost of an order"),
+                       Topic(id="R2", topic="live_stock_levels", description="show live stock at supplier warehouses")]
+
+    def fake_check(topics, docs, llm, log=print):
+        for t in topics:
+            t.status, t.note = "unsupported", "not in documents"
+        return topics
+
+    monkeypatch.setattr(intake, "check_topics", fake_check)
+    out = intake.groundability(req, [], None, log=lambda m: None)
+    assert [t.topic for t in out.must_answer] == ["order_total"] and out.must_answer[0].status == "tool"
+    assert any(t.topic == "live_stock_levels" for t in out.must_refuse)
+
+
 def test_csv_tool_needs_a_csv():
     notes = []
     caps = _caps({"tabular_lookup": True}, "look up parts in the catalogue", has_csv=False, notes=notes)

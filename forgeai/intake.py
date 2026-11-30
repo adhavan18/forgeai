@@ -230,6 +230,19 @@ def check_topics(topics: list[Topic], docs: list[Document], llm: LLM, log: Calla
 def groundability(req: Requirements, docs: list[Document], llm: LLM, log: Callable[[str], None] = print) -> Requirements:
     """verify every must-answer topic; unsupported ones become flagged gaps and must-refuse topics."""
     check_topics(req.must_answer, docs, llm, log)
+    # a topic the documents can't state but an approved capability computes (order totals, arrival dates,
+    # live weather) is tool-backed, not a gap. without this the guard told the procurement agent to refuse
+    # the very totals its calculator exists for.
+    tool_of = {"arithmetic": "calculator", "current_date": "current_date", "live_weather": "weather", "tabular_lookup": "csv_lookup"}
+    for t in req.must_answer:
+        if t.status != "unsupported":
+            continue
+        text = f"{t.topic} {t.description}".replace("_", " ").lower()
+        hits = [flag for flag, pat in CAP_WORDS.items() if getattr(req.capabilities, flag) and re.search(pat, text)]
+        if hits:
+            t.status = "tool"
+            t.note = f"not stated in the documents; answered with the {', '.join(tool_of[h] for h in hits)} tool"
+            log(f"  groundability {t.id} [tool] {t.topic}: {t.note}")
     unsupported = [t for t in req.must_answer if t.status == "unsupported"]
     for t in unsupported:
         req.gaps.append(f"{t.id} '{t.topic}': {t.note}")
@@ -249,7 +262,7 @@ def groundability(req: Requirements, docs: list[Document], llm: LLM, log: Callab
             else:
                 keep_in.append(s)
         req.scope_in = keep_in
-    grounded = [t for t in req.must_answer if t.status in ("grounded", "partial")]
+    grounded = [t for t in req.must_answer if t.status in ("grounded", "partial", "tool")]
     if not grounded or len(unsupported) / max(1, len(req.must_answer)) >= 0.6:
         req.groundability_verdict = "blocked"
     elif unsupported:

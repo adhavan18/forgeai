@@ -31,7 +31,7 @@ class Topic(BaseModel):
     topic: str
     description: str = ""
     # filled by the groundability guard
-    status: Literal["unchecked", "grounded", "partial", "unsupported", "tabular"] = "unchecked"
+    status: Literal["unchecked", "grounded", "partial", "unsupported", "tabular", "tool"] = "unchecked"
     evidence: list[Evidence] = Field(default_factory=list)
     note: str = ""
 

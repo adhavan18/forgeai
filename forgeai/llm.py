@@ -43,12 +43,14 @@ PROVIDERS = {
 # from a different model family than the agent, to blunt self-preference bias.
 PREFERRED = {
     # free-tier limits are per model (8k tokens/min, 1k requests/day), so the three roles use three models
+    # judge stays on the gpt-oss family because the agent is qwen (different families blunt self-preference)
     "groq": {"agent": ["openai/gpt-oss-20b", "llama-3.1-8b-instant"],
-             "builder": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
-             "judge": ["qwen/qwen3.8-27b", "qwen/qwen3-32b", "openai/gpt-oss-120b"]},
-    "cerebras": {"agent": ["qwen-3.8-27b", "llama3.1-8b", "gpt-oss-120b"],
-                 "builder": ["gpt-oss-120b", "qwen-3.8-27b"],
-                 "judge": ["gpt-oss-120b", "qwen-3.8-27b"]},
+             "builder": ["openai/gpt-oss-120b"],
+             "judge": ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]},
+    # cerebras free tier: qwen-3.8-27b gets 450 req/min, gpt-oss-120b only 5 req/min (last resort)
+    "cerebras": {"agent": ["qwen-3.8-27b", "llama3.1-8b"],
+                 "builder": ["qwen-3.8-27b"],
+                 "judge": ["gpt-oss-120b"]},
     "ollama": {"agent": ["qwen2.5:3b-instruct", "qwen2.5:7b-instruct"], "judge": ["llama3.2:3b", "llama3.1:8b"]},
     "openrouter": {"agent": ["meta-llama/llama-3.1-8b-instruct"], "judge": ["qwen/qwen-2.5-7b-instruct"]},
     "gemini": {"agent": ["gemma-4-26b-a4b-it", "gemma-3-12b-it"], "builder": ["gemma-4-31b-it", "gemma-4-26b-a4b-it"],
@@ -58,7 +60,7 @@ PREFERRED = {
 ROLE_ORDER = {
     "agent": ["cerebras", "groq", "gemini", "openrouter", "ollama"],
     "builder": ["groq", "cerebras", "gemini", "openrouter", "ollama"],
-    "judge": ["cerebras", "groq", "gemini", "openrouter", "ollama"],
+    "judge": ["groq", "gemini", "cerebras", "openrouter", "ollama"],
 }
 
 T = TypeVar("T", bound=BaseModel)
@@ -182,7 +184,7 @@ def resolve_role(role: str) -> str:
 
 
 # free-tier tokens/minute per model, with a little headroom. FORGE_TPM overrides all of them.
-_TPM_BY_PROVIDER = {"groq": 7200, "cerebras": 54000, "gemini": 13500, "openrouter": 30000}
+_TPM_BY_PROVIDER = {"groq": 7200, "cerebras": 140000, "gemini": 13500, "openrouter": 30000}
 _TPM = int(os.getenv("FORGE_TPM", "0"))
 _WINDOW: dict[str, list[list]] = {}
 _WLOCK = threading.Lock()
