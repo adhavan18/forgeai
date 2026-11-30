@@ -512,7 +512,7 @@ if (STATIC) {
   // the snapshot ships with the demo video next to it
   const v = document.createElement("a");
   v.className = "btn ghost";
-  v.href = "forgeai_demo.mp4";
+  v.href = "forgeai_submission.mp4";
   v.textContent = "Watch the demo";
   v.style.textDecoration = "none";
   $(".nav-right").insertBefore(v, $("#askBtn"));
