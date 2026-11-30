@@ -100,6 +100,7 @@ def fake_llm(monkeypatch, tmp_path):
     monkeypatch.setenv("FORGE_BUILDER_MODEL", "ollama:fake")
     monkeypatch.setenv("FORGE_AGENT_MODEL", "ollama:fake")
     monkeypatch.setenv("FORGE_JUDGE_MODEL", "ollama:fake-judge")
+    monkeypatch.setenv("FORGE_CHECKER_MODEL", "ollama:fake-judge")
     monkeypatch.setattr(llm_mod, "CACHE", llm_mod.Cache(tmp_path / "cache.sqlite"))
     return tmp_path
 

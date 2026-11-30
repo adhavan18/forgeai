@@ -89,7 +89,9 @@ other commands:
 
 models: anything with an openai compatible api works (groq, cerebras, gemini, openrouter, or ollama locally). each role (builder, agent, judge) gets a ranked chain of open-weight models across whichever providers have a key in `.env`, and moves to the next one when a free-tier daily quota runs out (the run's manifest and report say when that happened). you can pin a role with `FORGE_<ROLE>_MODEL=provider:model`.
 
-what the committed runs used: qwen-3.8-27b as the agent, gpt-oss-120b as the judge (a different model family from the agent, on purpose) and as the builder. honest note: the brief says "small" models. i started on gpt-oss-20b as the agent, then groq's free tier ran out of daily tokens partway through the demos, and the free-tier options left were these. the factory itself doesn't care. `scripts/setup_ollama_wsl.sh` sets up a fully offline 3b agent + 3b judge, which works but takes minutes per answer on a laptop cpu.
+what the committed runs used, three different model families on purpose: **gpt-oss-120b** builds (writes requirements, prompts and tests), **qwen-3.8-27b** is the agent, **gemma-4-26b-a4b** (a mixture-of-experts with ~4b active parameters) judges. the judge never grades its own family's answers, and every score in a report comes from one judge: if the judge's provider runs out mid-run, every scored phase is redone with the next one.
+
+honest note: the brief says "small" models. i started with gpt-oss-20b as the agent, but groq's free tier caps each model at 200k tokens a day and a full factory run uses more, so the agent moved to the open model that free tiers could actually sustain. the factory doesn't care which model sits in which role. `scripts/setup_ollama_wsl.sh` sets up a fully offline 3b agent + 3b judge, which works but takes minutes per answer on a laptop cpu.
 
 ## hosting
 

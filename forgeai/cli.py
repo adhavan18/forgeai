@@ -88,7 +88,7 @@ def models():
     """show which model each role resolves to."""
     from .llm import LLM, available_providers
     console.print(f"providers available: {available_providers()}")
-    for r in ("builder", "agent", "judge"):
+    for r in ("builder", "agent", "judge", "checker"):
         console.print(f"{r}: {LLM(r).spec}")
 
 

@@ -41,7 +41,8 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     USAGE.budget_tokens = budget
     today = today or dt.date.today()
     builder, agent_llm, judge_llm = LLM("builder"), LLM("agent"), LLM("judge")
-    log(f"models: builder={builder.spec} agent={agent_llm.spec} judge={judge_llm.spec}")
+    checker = LLM("checker")
+    log(f"models: builder={builder.spec} agent={agent_llm.spec} judge={judge_llm.spec} checker={checker.spec}")
     from . import optimizer as _opt
     _opt.PROGRESS = log
     brief = brief_path.read_text(encoding="utf-8").strip()
@@ -52,15 +53,15 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     _w(out / "00_inventory.json", inv)
     log(f"loaded {len(docs)} documents, {inv['total_words']} words")
     manifest = {"brief": str(brief_path), "docs": str(docs_dir), "today": today.isoformat(),
-                "models": {"builder": builder.spec, "agent": agent_llm.spec, "judge": judge_llm.spec},
+                "models": {"builder": builder.spec, "agent": agent_llm.spec, "judge": judge_llm.spec, "checker": checker.spec},
                 "doc_hashes": {d.name: d.sha for d in docs}, "started": dt.datetime.now().isoformat(timespec="seconds")}
 
     # 1-2. intake + groundability -------------------------------------------------------
     answer_fn = intake_mod.interactive_answer if interactive else (lambda i, c: None)
     notes = answers.read_text(encoding="utf-8") if answers else ""
-    req, intake_dbg = intake_mod.run_intake(brief, docs, builder, answer_fn, log, checker=judge_llm, notes=notes)
+    req, intake_dbg = intake_mod.run_intake(brief, docs, builder, answer_fn, log, checker=checker, notes=notes)
     _w(out / "01_intake_catalogue.json", intake_dbg)
-    req = intake_mod.groundability(req, docs, judge_llm, log)
+    req = intake_mod.groundability(req, docs, checker, log)
     if checkpoint:
         req = intake_mod.human_checkpoint(req, out / "01_requirements.yaml")
     else:
@@ -83,7 +84,7 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
         save_definition(d, out / "02_candidates" / f"agent_{d.provenance['prompt_style']}.yaml")
 
     # 4. evals -----------------------------------------------------------------------
-    cases, audit = generate_evals(req, docs, cands[0], builder, judge_llm, today=today, log=log, closed_book=agent_llm)
+    cases, audit = generate_evals(req, docs, cands[0], builder, checker, today=today, log=log, closed_book=agent_llm)
     _w(out / "03_evals.jsonl", [c.model_dump() for c in cases])
     _w(out / "03_eval_audit.json", audit)
 
@@ -134,7 +135,7 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     # 7. report ------------------------------------------------------------------------
     usage = USAGE.as_dict()
     _w(out / "usage.json", usage)
-    manifest["failovers"] = builder.failovers + agent_llm.failovers + judge_llm.failovers
+    manifest["failovers"] = builder.failovers + agent_llm.failovers + judge_llm.failovers + checker.failovers
     manifest["models_final"] = {"builder": builder.spec, "agent": agent_llm.spec, "judge": judge_llm.spec}
     manifest["finished"] = dt.datetime.now().isoformat(timespec="seconds")
     manifest["wall_seconds"] = round(time.time() - t0, 1)
@@ -200,7 +201,7 @@ def run_regression(old_run: Path, new_docs: Path, out: Path, today: Optional[dt.
     old_gaps = list(req.gaps)
     req.gaps = []
     docs = load_folder(new_docs)
-    req = groundability(req, docs, judge_llm, log)
+    req = groundability(req, docs, LLM("checker"), log)
     kdir = os.path.relpath(new_docs.resolve(), out.resolve())
     defn = generate(req, docs, kdir, builder, log=log)[0]
     save_definition(defn, out / "agent.yaml")

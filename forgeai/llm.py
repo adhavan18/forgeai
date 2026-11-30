@@ -46,11 +46,13 @@ PREFERRED = {
     # judge stays on the gpt-oss family because the agent is qwen (different families blunt self-preference)
     "groq": {"agent": ["openai/gpt-oss-20b", "llama-3.1-8b-instant"],
              "builder": ["openai/gpt-oss-120b"],
-             "judge": ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]},
-    # cerebras free tier: qwen-3.8-27b gets 450 req/min, gpt-oss-120b only 5 req/min (last resort)
+             "judge": ["openai/gpt-oss-20b", "openai/gpt-oss-120b"],
+             "checker": ["openai/gpt-oss-120b"]},
+    # cerebras free tier: qwen-3.8-27b gets 450 req/min, gpt-oss-120b only 5 req/min (fine for the ~20 checker calls)
     "cerebras": {"agent": ["qwen-3.8-27b", "llama3.1-8b"],
-                 "builder": ["qwen-3.8-27b"],
-                 "judge": ["gpt-oss-120b"]},
+                 "builder": ["gpt-oss-120b", "qwen-3.8-27b"],
+                 "judge": ["gpt-oss-120b"],
+                 "checker": ["gpt-oss-120b", "qwen-3.8-27b"]},
     "ollama": {"agent": ["qwen2.5:3b-instruct", "qwen2.5:7b-instruct"], "judge": ["llama3.2:3b", "llama3.1:8b"]},
     "openrouter": {"agent": ["meta-llama/llama-3.1-8b-instruct"], "judge": ["qwen/qwen-2.5-7b-instruct"]},
     "gemini": {"agent": ["gemma-4-26b-a4b-it", "gemma-3-12b-it"], "builder": ["gemma-4-31b-it", "gemma-4-26b-a4b-it"],
@@ -62,6 +64,8 @@ ROLE_ORDER = {
     "agent": ["cerebras", "groq", "gemini", "openrouter", "ollama"],
     "builder": ["groq", "cerebras", "gemini", "openrouter", "ollama"],
     "judge": ["gemini", "groq", "cerebras", "openrouter", "ollama"],
+    # checker: document-coverage and test-contamination checks. needs exact verbatim quoting more than speed.
+    "checker": ["cerebras", "groq", "gemini", "openrouter", "ollama"],
 }
 
 T = TypeVar("T", bound=BaseModel)
@@ -171,7 +175,8 @@ def resolve_chain(role: str) -> list[str]:
     hosted = [p for p in ROLE_ORDER.get(role, ROLE_ORDER["agent"]) if p in avail and p != "ollama"]
     for p in hosted or (["ollama"] if "ollama" in avail else []):
         models = _list_models(p)
-        pref_role = role if role in PREFERRED[p] else ("agent" if role == "builder" else "judge")
+        pref_role = role if role in PREFERRED[p] else ("agent" if role == "builder" else
+                                                       "builder" if role == "checker" and "builder" in PREFERRED[p] else "judge")
         picks = [m for m in PREFERRED[p][pref_role] if not models or m in models][:2]
         chain += [f"{p}:{m}" for m in picks if f"{p}:{m}" not in chain]
     if not chain:
@@ -235,7 +240,7 @@ class Cache:
 
 
 CACHE = Cache(Path(os.getenv("FORGE_CACHE", ROOT / ".cache" / "llm.sqlite")))
-_THINK = re.compile(r"<think>.*?</think>", re.S)
+_THINK = re.compile(r"<think>.*?(?:</think>|$)", re.S)     # also an unclosed block cut off by the token limit
 # gpt-oss likes non-breaking hyphens and narrow spaces; they break grep, yaml diffs and some terminals
 _UNI = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", " ": " ",
                       " ": " ", " ": " ", "‘": "'", "’": "'", "“": '"', "”": '"'})
@@ -279,7 +284,10 @@ class LLM:
     def chat(self, messages: list[dict], *, stage: str, temperature: float = 0.0,
              json_mode: bool = False, max_tokens: int = 1200, seed: int = 7) -> str:
         st = USAGE.stage(stage)
-        key_src = json.dumps([self.spec, messages, temperature, json_mode, max_tokens, seed], sort_keys=True)
+        parts: list[Any] = [self.spec, messages, temperature, json_mode, max_tokens, seed]
+        if self.provider == "cerebras" and "qwen" in self.model:
+            parts.append("reasoning=none")     # answers made under the old reasoning behaviour are never reused
+        key_src = json.dumps(parts, sort_keys=True)
         key = hashlib.sha256(key_src.encode()).hexdigest()
         hit = CACHE.get(key)
         if hit is not None:
@@ -305,9 +313,9 @@ class LLM:
         if self.provider in ("groq", "cerebras") and "gpt-oss" in self.model:
             body["reasoning_effort"] = "low"
         elif self.provider == "cerebras" and "qwen" in self.model:
-            messages = [dict(m) for m in messages]
-            messages[-1]["content"] = messages[-1]["content"] + "\n/no_think"   # qwen3 switch: answer directly
-            body["messages"] = messages
+            # qwen on cerebras ignores "/no_think" and reasons in a separate field; on long prompts it spent the
+            # whole token budget there and returned an empty answer. this is the switch that actually works.
+            body["reasoning_effort"] = "none"
         elif self.provider == "groq" and "qwen3" in self.model:
             body["reasoning_effort"] = "none"       # judge: no hidden chain of thought, just the verdict
         t0 = time.time()
@@ -384,6 +392,9 @@ class LLM:
                 low = r.text.lower()
                 if any(s in low for s in ("tokens per day", "requests per day", "perday", "per day", "daily")):
                     raise QuotaExhausted(f"{self.spec}: daily quota exhausted: {r.text[:200]}")
+                if "per hour" in low or "hourly" in low:
+                    deadline = max(deadline, time.time() + 3900)   # an hourly cap refills: wait, don't switch models
+                    wait = max(wait, 60)
                 time.sleep(min(wait + 1.0, 120))
                 delay = min(delay * 1.5, 30)
                 continue
@@ -405,7 +416,7 @@ class LLM:
                 obj = extract_json(text)
                 return schema.model_validate(obj) if schema else obj
             except (ValueError, ValidationError) as e:
-                err = str(e)[:800]
+                err = f"{str(e)[:600]} | model said: {text[:200]!r}"
                 with USAGE._lock:
                     st.json_repairs += 1
                 msgs = list(messages) + [

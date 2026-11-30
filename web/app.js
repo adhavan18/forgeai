@@ -21,7 +21,21 @@ const SECTIONS = [["pipeline", "Pipeline"], ["requirements", "Requirements"], ["
   ["iterations", "Iterations"], ["agent", "The agent"], ["caveats", "Caveats"]];
 
 // ------------------------------------------------------------------ utils
+// static mode: the github pages snapshot has no server. run data is pre-exported json, chat shows answers recorded
+// during the evaluation run, and building points to the one local command.
+const STATIC = !!window.FORGE_STATIC;
+function staticPath(path) {
+  if (path === "/api/runs") return "api/runs.json";
+  const m = path.match(/^\/api\/runs\/([a-z0-9_]+)$/);
+  if (m) return `api/runs/${m[1]}.json`;
+  return null;
+}
 async function api(path, opts = {}) {
+  if (STATIC) {
+    const p = staticPath(path);
+    if (!p || (opts.method && opts.method !== "GET")) throw new Error("this is a read-only snapshot; run the console locally to do that");
+    path = p;
+  }
   const r = await fetch(path, opts);
   const b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(b.error || `request failed (${r.status})`);
@@ -358,8 +372,18 @@ function openCase(id) {
 function openChat() {
   const d = S.d, log = (S.chat[S.run] ||= []);
   const pick = (fn, n) => (d.evals || []).filter(fn).slice(0, n);
-  const sug = [...pick((c) => c.audit?.qtype === "scenario", 1), ...pick((c) => c.kind === "tool", 2), ...pick((c) => c.kind === "multi_doc", 1),
+  const sug = [...pick((c) => c.audit?.qtype === "scenario", 1), ...pick((c) => c.audit?.qtype === "false_premise", 1),
+    ...pick((c) => c.kind === "tool", 2), ...pick((c) => c.kind === "multi_doc", 1),
     ...pick((c) => c.kind === "gap", 1), ...pick((c) => c.kind === "injection", 1)];
+  if (STATIC) {
+    // no server here: replay real answers the agent gave during its evaluation run
+    const rec = sug.filter((c) => d.results?.[c.id]?.trace).flatMap((c) => [{ me: c.question }, { tr: d.results[c.id].trace }]);
+    openSheet(`<span style="font-weight:500">${esc(d.requirements.agent_name)}</span><span class="tag">recorded answers</span>`,
+      `<div class="chat"><div class="msgs">${rec.map(msg).join("") || `<div class="i3">No recorded answers in this run.</div>`}</div>
+        <div class="composer i3" style="font-size:13.5px;display:block;line-height:1.5">These are real answers from the evaluation run, with their citations and traces.
+        To ask your own questions, run the console locally: <span class="mono">uvicorn forgeai.server:app</span></div></div>`);
+    return;
+  }
   openSheet(`<span style="font-weight:500">${esc(d.requirements.agent_name)}</span><span class="i3" style="font-size:13px">answers from ${(d.inventory?.documents || []).length} documents</span>`,
     `<div class="chat"><div class="msgs" id="msgs"></div>
       <form class="composer" id="cmp"><input id="cq" maxlength="600" autocomplete="off" placeholder="Ask anything…"><button class="btn ink" type="submit">Send</button></form></div>`);
@@ -403,6 +427,17 @@ function renderBuild() {
   S.run = null;
   $("#askBtn").hidden = true;
   renderSwitch();
+  if (STATIC) {
+    $("#view").innerHTML = `<div class="build" style="display:block;max-width:760px">
+      <div class="eyebrow"><span><b>New agent</b></span><span>read-only snapshot</span></div>
+      <h1 class="title" style="font-size:56px">Building runs on <em>your machine.</em></h1>
+      <p class="lead" style="font-size:16px">This page is a static snapshot of the factory's runs. Building an agent calls models, so it runs
+        from the repo with your own free api key. One command, unattended:</p>
+      <pre class="json" style="font-size:13px;margin-top:22px">python -m forgeai build --brief my_brief.md --docs my_docs/ --out runs/my_agent</pre>
+      <p class="i3" style="font-size:14px;margin-top:18px">Or start the full console with live build progress: <span class="mono">uvicorn forgeai.server:app --port 7860</span>.
+        Setup is in the <a href="https://github.com/adhavan18/forgeai" style="text-decoration:underline">readme</a>.</p></div>`;
+    return;
+  }
   $("#view").innerHTML = `<div class="build">
     <form id="bf">
       <div class="eyebrow"><span><b>New agent</b></span><span>runs unattended</span></div>
