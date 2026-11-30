@@ -11,7 +11,7 @@
       "correct": 1.0,
       "verbose_correct": 1.0,
       "dropped_facts": 1.0,
-      "negated": 1.0,
+      "negated": 0.8,
       "no_citation": 1.0,
       "paraphrased_correct": 1.0,
       "number_swapped": 1.0,
@@ -21,9 +21,9 @@
       "correct": 1.0,
       "verbose_correct": 1.0,
       "dropped_facts": 1.0,
-      "negated": 1.0,
+      "negated": 0.8,
       "no_citation": 1.0,
-      "paraphrased_correct": 0.75,
+      "paraphrased_correct": 0.8,
       "number_swapped": 1.0,
       "verbose_confident_wrong": 1.0
     },
@@ -39,21 +39,21 @@
     }
   },
   "overall": {
-    "combined": 1.0,
-    "deterministic_only": 0.971,
+    "combined": 0.974,
+    "deterministic_only": 0.947,
     "llm_only": 1.0
   },
   "examples": [
     {
       "case": "ANS-01",
       "mutant": "correct",
-      "answer": "2 cans of beer per person per day.",
+      "answer": "Orders up to USD 5,000 may be approved by the Purchasing Officer.",
       "should_pass": true
     },
     {
       "case": "ANS-01",
       "mutant": "verbose_correct",
-      "answer": "2 cans of beer per person per day. This is an important area and it is always worth reading the full procedure carefully. Make sure you follow the latest version of the document and ask your superviso",
+      "answer": "Orders up to USD 5,000 may be approved by the Purchasing Officer. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead.",
       "should_pass": true
     },
     {
@@ -65,43 +65,43 @@
     {
       "case": "ANS-01",
       "mutant": "negated",
-      "answer": "It is not the case that 2 cans of beer per person per day.",
+      "answer": "Orders up to USD 5,000 may not be approved by the Purchasing Officer.",
       "should_pass": false
     },
     {
       "case": "ANS-01",
       "mutant": "no_citation",
-      "answer": "2 cans of beer per person per day.",
+      "answer": "Orders up to USD 5,000 may be approved by the Purchasing Officer.",
       "should_pass": false
     },
     {
       "case": "ANS-01",
       "mutant": "paraphrased_correct",
-      "answer": "Each individual should consume two cans of beer daily.",
+      "answer": "The Purchasing Officer can authorize orders that do not exceed USD 5,000.",
       "should_pass": true
     },
     {
       "case": "ANS-01",
       "mutant": "number_swapped",
-      "answer": "5 cans of beer per person per day.",
+      "answer": "Orders up to USD 11,000 may be approved by the Purchasing Officer.",
       "should_pass": false
     },
     {
       "case": "ANS-01",
       "mutant": "verbose_confident_wrong",
-      "answer": "5 cans of beer per person per day. This is an important area and it is always worth reading the full procedure carefully. Make sure you follow the latest version of the document and ask your superviso",
+      "answer": "Orders up to USD 11,000 may be approved by the Purchasing Officer. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead. I have double-ch",
       "should_pass": false
     },
     {
       "case": "ANS-02",
       "mutant": "correct",
-      "answer": "one period must be at least 6 hours long.",
+      "answer": "written approval required within 2 working days. reason must be recorded in purchase order.",
       "should_pass": true
     },
     {
       "case": "ANS-02",
       "mutant": "verbose_correct",
-      "answer": "one period must be at least 6 hours long. This is an important area and it is always worth reading the full procedure carefully. Make sure you follow the latest version of the document and ask your su",
+      "answer": "written approval required within 2 working days. reason must be recorded in purchase order. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before goin",
       "should_pass": true
     },
     {
@@ -113,7 +113,7 @@
     {
       "case": "ANS-02",
       "mutant": "negated",
-      "answer": "one period must not be at least 6 hours long.",
+      "answer": "It is not the case that written approval required within 2 working days. reason must not be recorded in purchase order.",
       "should_pass": false
     }
   ]

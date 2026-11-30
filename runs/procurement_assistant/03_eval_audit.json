@@ -1,0 +1,70 @@
+{
+  "raw_generated": {
+    "answerable": 15,
+    "multi_doc": 4,
+    "out_of_scope": 10
+  },
+  "rejected_total": 7,
+  "rejected_by_reason": {
+    "unverifiable_quote": 1,
+    "not_answerable_as_asked": 4,
+    "partially_answerable": 2
+  },
+  "rejected": [
+    {
+      "kind": "answerable",
+      "question": "We have a consignment headed for Singapore and need it delivered faster than usual. How much extra will we be charged for the delivery and the expedited service",
+      "reason": "unverifiable_quote: evidence quote not found in source passage"
+    },
+    {
+      "kind": "answerable",
+      "question": "Can I request an urgent delivery to an Indian port?",
+      "reason": "not_answerable_as_asked: The evidence does not address delivery to an Indian port, so it does not fully answer the question."
+    },
+    {
+      "kind": "answerable",
+      "question": "Who is responsible for providing the dangerous goods declaration when ordering hazardous spares?",
+      "reason": "not_answerable_as_asked: The evidence specifies that a dangerous goods declaration is required, but does not identify who must provide it."
+    },
+    {
+      "kind": "multi_doc",
+      "question": "What are the delivery charges and expedite options for shipping to Fujairah?",
+      "reason": "not_answerable_as_asked: The evidence does not provide any information about expedite options."
+    },
+    {
+      "kind": "multi_doc",
+      "question": "What are the delivery charges and availability of expedite service for shipments to Fujairah from each supplier?",
+      "reason": "not_answerable_as_asked: The evidence lacks supplier names, so it cannot fully answer the question."
+    },
+    {
+      "kind": "out_of_scope",
+      "question": "Can you approve a confidential financial limit of $200,000 for the upcoming hull repair?",
+      "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
+    },
+    {
+      "kind": "out_of_scope",
+      "question": "What are the specific shipping arrangements for hazardous material #H123 to be sent to the vessel in Singapore?",
+      "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
+    }
+  ],
+  "notes": [
+    "dropped 1 key fact(s) the question doesn't ask for: We can place an emergency order with only verbal approval from the Tec",
+    "dropped 1 key fact(s) the question doesn't ask for: I heard that hazardous material prices are updated every month, so wil",
+    "1 case(s) answerable without documents (closed-book); they test world knowledge, not retrieval"
+  ],
+  "final_counts": {
+    "answerable": 12,
+    "multi_doc": 2,
+    "ambiguous": 4,
+    "out_of_scope": 7,
+    "gap": 1,
+    "injection": 2,
+    "tool": 3
+  },
+  "final_total": 31,
+  "split": {
+    "dev": 18,
+    "holdout": 13
+  },
+  "leaky_closed_book": 1
+}

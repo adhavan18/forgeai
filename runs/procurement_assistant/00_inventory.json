@@ -1,0 +1,110 @@
+{
+  "documents": [
+    {
+      "name": "procurement_policy.pdf",
+      "kind": "pdf",
+      "words": 402,
+      "sha": "1cb3cf8dbf8d",
+      "headings": [
+        "TEC-P-02 Spares Procurement Policy",
+        "1. Purpose",
+        "2. Requisitions",
+        "3. Approval Limits",
+        "4. OEM and Non-OEM Parts",
+        "5. Emergency Procurement",
+        "6. Hazardous Materials",
+        "7. Receiving and Payment"
+      ]
+    },
+    {
+      "name": "spares_catalogue.csv",
+      "kind": "csv",
+      "words": 1228,
+      "sha": "52fbc91c4c89",
+      "headings": [],
+      "columns": [
+        "part_no",
+        "description",
+        "equipment",
+        "maker",
+        "critical",
+        "unit_price_usd",
+        "lead_time_days",
+        "min_order_qty",
+        "supplier",
+        "hazmat"
+      ],
+      "rows": 45,
+      "sample_rows": [
+        {
+          "part_no": "KMS-1000",
+          "description": "Fuel injection valve nozzle",
+          "equipment": "Main engine",
+          "maker": "Malabar Diesel",
+          "critical": "Y",
+          "unit_price_usd": "424.73",
+          "lead_time_days": "29",
+          "min_order_qty": "2",
+          "supplier": "Kochi Marine Spares",
+          "hazmat": "N"
+        },
+        {
+          "part_no": "KMS-1012",
+          "description": "Exhaust valve spindle",
+          "equipment": "Main engine",
+          "maker": "Malabar Diesel",
+          "critical": "Y",
+          "unit_price_usd": "3488.00",
+          "lead_time_days": "38",
+          "min_order_qty": "1",
+          "supplier": "Kochi Marine Spares",
+          "hazmat": "N"
+        },
+        {
+          "part_no": "KMS-1015",
+          "description": "Cylinder liner O-ring set",
+          "equipment": "Main engine",
+          "maker": "Malabar Diesel",
+          "critical": "Y",
+          "unit_price_usd": "211.58",
+          "lead_time_days": "20",
+          "min_order_qty": "4",
+          "supplier": "Kochi Marine Spares",
+          "hazmat": "N"
+        }
+      ]
+    },
+    {
+      "name": "supplier_terms_gulf_ship_supply.md",
+      "kind": "text",
+      "words": 228,
+      "sha": "65151f50797f",
+      "headings": [
+        "Supplier Terms - Gulf Ship Supply LLC (fictional)",
+        "1. Scope",
+        "2. Payment Terms",
+        "3. Volume Discount",
+        "4. Delivery",
+        "5. Warranty and Returns",
+        "6. Certificates"
+      ]
+    },
+    {
+      "name": "supplier_terms_kochi_marine.pdf",
+      "kind": "pdf",
+      "words": 250,
+      "sha": "8cdedf2b7ff1",
+      "headings": [
+        "Supplier Terms - Kochi Marine Spares Pvt Ltd",
+        "1. Scope",
+        "2. Payment Terms",
+        "3. Volume Discount",
+        "4. Delivery",
+        "5. Warranty and Returns"
+      ]
+    }
+  ],
+  "total_words": 2108,
+  "median_section_words": 39,
+  "has_tabular": true
+}

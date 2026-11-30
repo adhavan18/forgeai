@@ -1,0 +1,27 @@
+{
+  "brief": "data\\demos\\procurement_assistant\\brief.md",
+  "docs": "data\\demos\\procurement_assistant\\docs",
+  "today": "2026-11-30",
+  "models": {
+    "builder": "groq:openai/gpt-oss-120b",
+    "agent": "cerebras:qwen-3.8-27b",
+    "judge": "gemini:gemma-4-26b-a4b-it",
+    "checker": "cerebras:gpt-oss-120b"
+  },
+  "doc_hashes": {
+    "procurement_policy.pdf": "1cb3cf8dbf8d",
+    "spares_catalogue.csv": "52fbc91c4c89",
+    "supplier_terms_gulf_ship_supply.md": "65151f50797f",
+    "supplier_terms_kochi_marine.pdf": "8cdedf2b7ff1"
+  },
+  "started": "2026-11-30T11:42:06",
+  "judge_used_for_scores": "gemini:gemma-4-26b-a4b-it",
+  "failovers": [],
+  "models_final": {
+    "builder": "groq:openai/gpt-oss-120b",
+    "agent": "cerebras:qwen-3.8-27b",
+    "judge": "gemini:gemma-4-26b-a4b-it"
+  },
+  "finished": "2026-11-30T11:46:42",
+  "wall_seconds": 299.6
+}

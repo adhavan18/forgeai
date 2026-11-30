@@ -1,0 +1,31 @@
+[
+  {
+    "iteration": 1,
+    "operator": "retrieval:bm25_weight=2.0",
+    "target": "retrieval",
+    "category": "retrieval_miss",
+    "addressed_cases": [
+      "ANS-12"
+    ],
+    "why": "offline search over 6 retrieval configs: recall@k on dev evidence 0.90 -> 1.00 | fixed ['ANS-12'] broke -",
+    "before": {
+      "chunk_size": 140,
+      "chunk_overlap": 28,
+      "top_k": 6,
+      "bm25_weight": 1.0,
+      "dense_weight": 1.0,
+      "abstain_threshold": 0.0
+    },
+    "after": {
+      "chunk_size": 140,
+      "chunk_overlap": 28,
+      "top_k": 6,
+      "bm25_weight": 2.0,
+      "dense_weight": 1.0,
+      "abstain_threshold": 0.0
+    },
+    "status": "accepted",
+    "score_before": 0.944,
+    "score_after": 1.0
+  }
+]
