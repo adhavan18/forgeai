@@ -27,7 +27,10 @@ st.set_page_config(page_title="ForgeAI", page_icon="⚒️", layout="wide")
 st.title("ForgeAI")
 st.caption("one paragraph + a folder of documents -> a tested, cited, honest agent")
 
-runs = sorted([p for p in RUNS.glob("*") if (p / "agent.yaml").exists()], key=lambda p: p.stat().st_mtime, reverse=True)
+FIRST = ["procurement_assistant", "sms_assistant", "rehearsal_hr_shore", "rehearsal_weather_passage"]
+# the two demos first, then rehearsals, then anything built here (a fresh clone gives every file the same mtime)
+runs = sorted([p for p in RUNS.glob("*") if (p / "agent.yaml").exists() and not p.name.startswith(("_", "console_"))],
+              key=lambda p: (FIRST.index(p.name) if p.name in FIRST else len(FIRST), -p.stat().st_mtime))
 tab_chat, tab_report, tab_build = st.tabs(["Chat with an agent", "Run report", "Build a new agent"])
 
 with tab_chat:

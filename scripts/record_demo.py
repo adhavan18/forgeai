@@ -8,6 +8,7 @@ scripts/make_video.py can speed up the long live build and keep everything else 
     python scripts/record_demo.py --dry    # rehearse every scene except the live build
 """
 import json
+import os
 import shutil
 import sys
 import time
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "notes" / "video"
 URL = "http://localhost:7860"
 W, H = 1600, 1000
+PACE = float(os.environ.get("FORGE_PACE", "1"))   # >1 holds every shot longer, room for a voice-over
 
 DIRECTOR = r"""
 (() => {
@@ -50,8 +52,8 @@ DIRECTOR = r"""
   cur.style.left = innerWidth * 0.62 + 'px'; cur.style.top = innerHeight * 0.55 + 'px';
   window.__dir = {
     caption(html) { cap.classList.remove('on'); setTimeout(() => { cap.innerHTML = html; if (html) cap.classList.add('on'); }, html ? 180 : 0); },
-    card(t, s, m) { card.innerHTML = `<div><div class="t">${t}</div><div class="s">${s || ''}</div><div class="m">${m || ''}</div></div>`; card.classList.add('on'); },
-    uncard() { card.classList.remove('on'); },
+    card(t, s, m) { card.innerHTML = `<div><div class="t">${t}</div><div class="s">${s || ''}</div><div class="m">${m || ''}</div></div>`; card.classList.add('on'); cur.style.opacity = '0'; },
+    uncard() { card.classList.remove('on'); cur.style.opacity = ''; },
     zoom(sel, z) {
       const el = document.querySelector(sel);
       document.body.style.transform = '';
@@ -91,27 +93,28 @@ class Director:
 
     def caption(self, html: str, hold: float = 0.0):
         self.js("h => window.__dir.caption(h)", html)
-        time.sleep(hold)
+        time.sleep(hold * PACE)
 
-    def card(self, t: str, s: str, m: str, hold: float):
+    def card(self, t: str, s: str, m: str, hold: float, leave: bool = True):
         self.js("a => window.__dir.card(a[0], a[1], a[2])", [t, s, m])
-        time.sleep(hold)
-        self.js("() => window.__dir.uncard()")
-        time.sleep(0.8)
+        time.sleep(hold * PACE)
+        if leave:                                  # the closing card stays up until the cut
+            self.js("() => window.__dir.uncard()")
+            time.sleep(0.8)
 
     def zoom(self, sel: str, z: float = 1.6, hold: float = 2.5):
         if not self.js("a => window.__dir.zoom(a[0], a[1])", [sel, z]):
             self.missing.append(sel)
-        time.sleep(hold)
+        time.sleep(hold * PACE)
 
     def unzoom(self, hold: float = 1.0):
         self.js("() => window.__dir.unzoom()")
-        time.sleep(hold)
+        time.sleep(hold * PACE)
 
     def scroll_to(self, sel: str, hold: float = 2.2, offset: int = 90):
         self.js("""a => { const el = document.querySelector(a[0]); if (!el) return;
                    window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - a[1], behavior: 'smooth' }); }""", [sel, offset])
-        time.sleep(hold)
+        time.sleep(hold * PACE)
 
     def click(self, sel: str, hold: float = 0.8):
         if not self.js("s => window.__dir.point(s)", sel):
@@ -120,7 +123,7 @@ class Director:
         time.sleep(0.8)
         self.js("() => window.__dir.press()")
         self.p.click(sel)
-        time.sleep(hold)
+        time.sleep(hold * PACE)
 
     def type(self, sel: str, text: str, delay: int = 16):
         self.js("s => window.__dir.point(s)", sel)
@@ -251,7 +254,7 @@ def main() -> None:
         goto(d, "#/build")
         d.mark("title")
         d.card("forge<em>ai</em>", "one paragraph and a folder of documents in. a tested agent and an honest report out.",
-               "OCEANAI Â· JR GEN AI ENGINEER ASSIGNMENT", 4.5)
+               "OCEANAI · JR GEN AI ENGINEER ASSIGNMENT", 4.5)
         if dry:
             d.mark("build_start")
             d.mark("build_end")
@@ -265,7 +268,7 @@ def main() -> None:
         d.mark("close")
         d.caption("", 0)
         d.card("the agent that builds agents, <em>and then tries to prove itself wrong.</em>", "github.com/adhavan18/forgeai",
-               "CODE Â· BOTH DEMO RUNS Â· EVERY ARTIFACT Â· REPORTS", 6.0)
+               "CODE · FOUR FULL RUNS · EVERY ARTIFACT · REPORTS", 6.0, leave=False)
         d.mark("end")
         video_path = page.video.path()
         ctx.close()

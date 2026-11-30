@@ -16,14 +16,17 @@ def main() -> None:
     a = marks["build_start"] + 4.0           # keep the first seconds of the live pipeline at real speed
     b = marks["build_end"]
     build = max(1.0, b - a)
-    factor = min(1.0, 25.0 / build)          # squeeze the build into ~25 s
-    parts = [(0, a, 1.0), (a, b, factor), (b, None, 1.0)]
+    factor = min(1.0, 32.0 / build)          # squeeze the build into ~32 s (time to narrate the eight stages)
+    end = marks.get("end")                   # cut on the closing card, nothing after it
+    parts = [(0, a, 1.0), (a, b, factor), (b, end, 1.0)]
+    total = a + (b - a) * factor + ((end - b) if end else 0)
     filt, labels = [], []
     for i, (s, e, f) in enumerate(parts):
         trim = f"trim=start={s}" + (f":end={e}" if e else "")
         filt.append(f"[0:v]{trim},setpts=(PTS-STARTPTS)*{f:.5f},fps=30[v{i}]")
         labels.append(f"[v{i}]")
-    filt.append(f"{''.join(labels)}concat=n={len(parts)}:v=1:a=0[out]")
+    fade = f",fade=t=out:st={total - 0.8:.2f}:d=0.8" if end else ""
+    filt.append(f"{''.join(labels)}concat=n={len(parts)}:v=1:a=0{fade}[out]")
     out = V / "forgeai_demo.mp4"
     subprocess.run([FF, "-y", "-i", str(V / "raw.webm"), "-filter_complex", ";".join(filt), "-map", "[out]",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",

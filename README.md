@@ -2,6 +2,16 @@
 
 an agent that builds agents, and then tries to prove itself wrong.
 
+**submission (oceanai jr gen ai engineer, round 2)**
+
+| | |
+|---|---|
+| demo video (walkthrough, narrated) | [watch it](https://adhavan18.github.io/forgeai/forgeai_demo.mp4) · in the repo: [docs/forgeai_demo.mp4](docs/forgeai_demo.mp4) |
+| 50-second trailer | [watch it](https://adhavan18.github.io/forgeai/forgeai_trailer.mp4) · in the repo: [docs/forgeai_trailer.mp4](docs/forgeai_trailer.mp4) |
+| hosted app | [adhavan18.github.io/forgeai](https://adhavan18.github.io/forgeai/) (read-only console over the committed runs; the live builder runs locally or in docker, see [hosting](#hosting)) |
+| results | [RESULTS.md](RESULTS.md): every number re-checked by `scripts/verify_runs.py`, plus my hand review of every remaining failure |
+| the runs | [runs/](runs/): four complete runs with every artifact, report and log |
+
 ## the assignment, in plain words
 
 oceanai's platform lets an admin set up an ai assistant by hand: write the prompt, attach documents, pick tools. the assignment was to automate that. someone writes one paragraph ("i need an assistant that answers hr policy questions for shore staff") and drops in a folder of documents. the system has to build a working assistant by itself, test it like a qa engineer, fix what it can, and hand back the assistant with an honest report of how good it is. at the review they bring a brief and documents i've never seen, and it has to run unattended.
@@ -17,7 +27,7 @@ what you get back from one run:
 - **a test set it wrote and then audited**, plus a test of its own grader
 - **a report** with the score on questions it never trained on, every fix it tried (kept or rolled back), and what still fails and why
 
-two complete demo runs are in `runs/`, and `python -m forgeai chat runs/<run>/agent.yaml` talks to either assistant.
+four complete runs are in `runs/` (two demos and two rehearsals), and `python -m forgeai chat runs/<run>/agent.yaml` talks to any of them.
 
 ## results
 
@@ -122,6 +132,15 @@ FORGE_TOKEN_SECRET=...           # hmac key for those tokens
 
 reading reports and chatting with the demo agents is open to anyone, capped per ip per hour so a public link can't drain the free tier.
 
+**live on streamlit community cloud (free):** `app.py` is the same factory and chat runner in streamlit, and it deploys straight from this repo. new app at share.streamlit.io → repo `adhavan18/forgeai`, branch `main`, file `app.py`, python 3.12 under advanced settings, and paste the keys into the app's secrets box (never the repo):
+
+```
+GROQ_API_KEY = "..."
+CEREBRAS_API_KEY = "..."
+GEMINI_API_KEY = "..."
+FORGE_UI_BUILD_PASSCODE = "..."   # building spends quota, so the build tab asks for it
+```
+
 ## the nine requirements and where they live
 
 | # | requirement | where / how |
@@ -136,7 +155,7 @@ reading reports and chatting with the demo agents is open to anyone, capped per 
 | 8 | runnable product | `forgeai/runtime.py` is a generic runner that loads any `agent.yaml`. per question it retrieves, applies the abstain gate, has the model plan (tool call or answer), acts, then checks citations and numbers. `python -m forgeai chat` or `streamlit run app.py` |
 | 9 | two full demos | `runs/sms_assistant/` and `runs/procurement_assistant/`, every artifact committed |
 
-stretch goals that are in: prompt tournament, token budget with early stopping, human checkpoint, regression mode, factory vs hand-written baseline, streamlit ui.
+stretch goals that are in: prompt tournament, token budget with early stopping, human checkpoint, regression mode, factory vs hand-written baseline, and ui + hosting (a web console for the factory and the chat runner, a streamlit version of both, and a hosted copy, see [hosting](#hosting)).
 
 ## how it tries to catch itself lying
 
@@ -261,6 +280,11 @@ runs/       committed artifacts of the demo runs
 tests/      unit tests for the deterministic parts, the optimizer's accept rule, and an offline
             end-to-end run with a scripted model
 web/        the console frontend (no framework, no build step)
+docs/       the github pages snapshot of the console, plus the demo video
+scripts/    demo data, run wrappers, verify_runs.py, summarize.py, export_static.py, and the
+            two video pipelines: record_demo.py + make_video.py (the walkthrough) and
+            record_trailer.py + make_trailer.py (the trailer: post-production camera, speed
+            ramps, sound synthesised in numpy), plus add_voice.py for the voice-over
 app.py      streamlit alternative ui
 Dockerfile  hosted console
 ```
