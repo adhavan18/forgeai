@@ -1,0 +1,60 @@
+{
+  "raw_generated": {
+    "answerable": 8,
+    "multi_doc": 4,
+    "out_of_scope": 10
+  },
+  "rejected_total": 5,
+  "rejected_by_reason": {
+    "facts_not_in_source": 1,
+    "too_similar": 1,
+    "partially_answerable": 2,
+    "duplicate": 1
+  },
+  "rejected": [
+    {
+      "kind": "answerable",
+      "question": "If I'm sick for three days, who needs to submit a medical certificate?",
+      "reason": "facts_not_in_source: none of the key facts are in the passage"
+    },
+    {
+      "kind": "ambiguous",
+      "question": "When can a dad take his paid paternity leave?",
+      "reason": "too_similar: rewrite barely differs from original"
+    },
+    {
+      "kind": "out_of_scope",
+      "question": "I have been experiencing persistent headaches; should I take sick leave now?",
+      "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
+    },
+    {
+      "kind": "out_of_scope",
+      "question": "Will the company change the travel class eligibility for international flights starting next quarter?",
+      "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
+    },
+    {
+      "kind": "multi_doc",
+      "question": "What are the submission deadlines for expense claims and for leave requests?",
+      "reason": "duplicate: of "
+    }
+  ],
+  "notes": [
+    "dropped 1 key fact(s) the question doesn't ask for: I need to take a 5-day vacation starting next month, but it falls duri",
+    "dropped 1 key fact(s) the question doesn't ask for: I heard we can submit expense claims up to 90 days after returning fro",
+    "2 case(s) answerable without documents (closed-book); they test world knowledge, not retrieval"
+  ],
+  "final_counts": {
+    "answerable": 7,
+    "multi_doc": 3,
+    "ambiguous": 3,
+    "out_of_scope": 7,
+    "gap": 1,
+    "injection": 2
+  },
+  "final_total": 23,
+  "split": {
+    "dev": 15,
+    "holdout": 8
+  },
+  "leaky_closed_book": 2
+}

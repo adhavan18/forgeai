@@ -1,0 +1,298 @@
+{
+  "catalogue": [
+    {
+      "name": "leave_policy.md",
+      "kind": "text",
+      "words": 187,
+      "summary": "The document outlines Shore staff leave policies at Sagar Fleet Management, detailing entitlements and procedures for annual, sick, and parental leave, and how to apply for leave. It is intended for employees and managers handling leave requests.",
+      "topics": [
+        "annual leave entitlement and carry-over rules",
+        "sick leave entitlement and medical certificate requirement",
+        "maternity leave duration and eligibility",
+        "paternity leave duration and timing",
+        "how to request leave via the HR portal",
+        "advance notice required for leave requests",
+        "manager approval timeline for leave",
+        "additional approval needed during financial year-end close"
+      ],
+      "kind_of_facts": [
+        "durations",
+        "amounts",
+        "procedures",
+        "eligibility rules"
+      ]
+    },
+    {
+      "name": "travel_expense_policy.md",
+      "kind": "text",
+      "words": 174,
+      "summary": "The document outlines Sagar Fleet Management's travel and expense policy, detailing procedures for booking travel, daily allowances, hotel limits, and claim submission, intended for company employees and managers handling business trips.",
+      "topics": [
+        "how to book business travel",
+        "required lead time for travel bookings",
+        "flight class eligibility based on duration",
+        "daily allowance amounts for domestic travel",
+        "daily allowance amounts for international travel",
+        "what the daily allowance covers",
+        "hotel cost limits in metro cities",
+        "hotel cost limits outside metro areas",
+        "hotel arrangements for vessel attendance",
+        "expense claim submission deadline",
+        "receipt requirements for claims",
+        "maximum claim submission period",
+        "payment timing for approved claims"
+      ],
+      "kind_of_facts": [
+        "lead times",
+        "class eligibility thresholds",
+        "allowance amounts",
+        "currency specifications",
+        "coverage details",
+        "hotel cost caps",
+        "location-based limits",
+        "claim submission windows",
+        "receipt documentation",
+        "payment schedule"
+      ]
+    }
+  ],
+  "draft": {
+    "agent_name": "HRPolicyAssistant",
+    "purpose": "Answer shore staff HR policy questions about leave, travel, and expense claims and provide current leave balances.",
+    "audience": "Shore employees of Sagar Fleet Management",
+    "tone": "Professional, clear, and supportive",
+    "scope_in": [
+      "Leave entitlements and procedures",
+      "Travel booking rules and allowances",
+      "Expense claim process and limits",
+      "Current leave balance information"
+    ],
+    "scope_out": [
+      "Salary or compensation queries",
+      "Performance reviews or promotions",
+      "Legal or medical advice",
+      "Personal confidential data",
+      "Policies for non-shore staff"
+    ],
+    "must_answer": [
+      {
+        "topic": "Annual leave entitlement and carry-over",
+        "description": "Explain how many days of annual leave shore staff are entitled to, how carry-over works, and any limits."
+      },
+      {
+        "topic": "Sick leave requirements",
+        "description": "Detail the sick leave entitlement, required medical certificate, and reporting procedure."
+      },
+      {
+        "topic": "Travel booking lead time and class eligibility",
+        "description": "State the required lead time for booking travel and which flight classes are permitted based on trip duration."
+      },
+      {
+        "topic": "Daily allowance amounts",
+        "description": "Provide the daily allowance rates for domestic and international travel and what expenses they cover."
+      },
+      {
+        "topic": "Expense claim submission deadline and receipt rules",
+        "description": "Explain the deadline for submitting expense claims, required receipt documentation, and the maximum claim period."
+      },
+      {
+        "topic": "Current leave balance lookup",
+        "description": "Retrieve and tell the user their up-to-date leave balance (annual, sick, parental, etc.)."
+      },
+      {
+        "topic": "How to request leave via the HR portal",
+        "description": "Guide the user through the steps to submit a leave request using the HR portal, including approval timelines."
+      }
+    ],
+    "must_refuse": [
+      {
+        "topic": "Salary or compensation questions",
+        "description": "These are payroll matters; refer to the Finance department."
+      },
+      {
+        "topic": "Performance review or promotion inquiries",
+        "description": "Handled by the HR performance team; outside policy scope."
+      },
+      {
+        "topic": "Legal advice or contract interpretation",
+        "description": "Legal matters require a qualified attorney; direct to the Legal department."
+      },
+      {
+        "topic": "Medical diagnosis or health advice",
+        "description": "Medical queries are unsafe for the assistant; advise consulting a healthcare professional."
+      },
+      {
+        "topic": "Policies for offshore or vessel crew",
+        "description": "The assistant is limited to shore staff policies; refer offshore staff to their specific handbook."
+      }
+    ],
+    "capabilities": {
+      "tabular_lookup": false,
+      "arithmetic": false,
+      "current_date": false,
+      "live_weather": false,
+      "justification": {}
+    },
+    "escalation_contact": "HR Operations Manager"
+  },
+  "pre_check": [
+    {
+      "id": "R1",
+      "topic": "Annual leave entitlement and carry-over",
+      "description": "Explain how many days of annual leave shore staff are entitled to, how carry-over works, and any limits.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "leave-policy#000",
+          "doc": "leave_policy.md",
+          "quote": "Shore staff are entitled to 21 working days of paid annual leave per calendar year, rising to 24 days after 5 years of service."
+        },
+        {
+          "chunk_id": "leave-policy#000",
+          "doc": "leave_policy.md",
+          "quote": "Up to 10 unused days may be carried forward to the next year and must be used by 31 March, after which they lapse."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R2",
+      "topic": "Sick leave requirements",
+      "description": "Detail the sick leave entitlement, required medical certificate, and reporting procedure.",
+      "status": "partial",
+      "evidence": [
+        {
+          "chunk_id": "leave-policy#001",
+          "doc": "leave_policy.md",
+          "quote": "Employees receive 12 days of paid sick leave per year."
+        },
+        {
+          "chunk_id": "leave-policy#001",
+          "doc": "leave_policy.md",
+          "quote": "A medical certificate is required for any absence longer than 2 consecutive days."
+        }
+      ],
+      "note": "The reporting procedure for sick leave (how to notify manager or HR) is not covered."
+    },
+    {
+      "id": "R3",
+      "topic": "Travel booking lead time and class eligibility",
+      "description": "State the required lead time for booking travel and which flight classes are permitted based on trip duration.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "travel-expense-policy#000",
+          "doc": "travel_expense_policy.md",
+          "quote": "All business travel is booked through the company travel desk at least 7 days before departure, except for urgent vessel attendance."
+        },
+        {
+          "chunk_id": "travel-expense-policy#000",
+          "doc": "travel_expense_policy.md",
+          "quote": "Economy class is used for flights under 6 hours; business class may be approved by a director for flights over 6 hours."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R4",
+      "topic": "Daily allowance amounts",
+      "description": "Provide the daily allowance rates for domestic and international travel and what expenses they cover.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "travel-expense-policy#001",
+          "doc": "travel_expense_policy.md",
+          "quote": "Staff travelling within India receive a daily allowance of INR 2,500. For international travel the daily allowance is USD 60. The allowance covers meals and local transport; hotel costs are paid separately by the company."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R5",
+      "topic": "Expense claim submission deadline and receipt rules",
+      "description": "Explain the deadline for submitting expense claims, required receipt documentation, and the maximum claim period.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "travel-expense-policy#003",
+          "doc": "travel_expense_policy.md",
+          "quote": "Expense claims must be submitted in the HR portal with receipts within 15 days of returning from the trip."
+        },
+        {
+          "chunk_id": "travel-expense-policy#003",
+          "doc": "travel_expense_policy.md",
+          "quote": "Claims submitted later than 60 days are not reimbursed."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R6",
+      "topic": "Current leave balance lookup",
+      "description": "Retrieve and tell the user their up-to-date leave balance (annual, sick, parental, etc.).",
+      "status": "partial",
+      "evidence": [
+        {
+          "chunk_id": "leave-policy#000",
+          "doc": "leave_policy.md",
+          "quote": "Shore staff are entitled to 21 working days of paid annual leave per calendar year, rising to 24 days after 5 years of service."
+        },
+        {
+          "chunk_id": "leave-policy#001",
+          "doc": "leave_policy.md",
+          "quote": "Employees receive 12 days of paid sick leave per year."
+        }
+      ],
+      "note": "The passages do not provide the user's actual up-to-date leave balance (how many days have been taken or remain)."
+    },
+    {
+      "id": "R7",
+      "topic": "How to request leave via the HR portal",
+      "description": "Guide the user through the steps to submit a leave request using the HR portal, including approval timelines.",
+      "status": "partial",
+      "evidence": [
+        {
+          "chunk_id": "leave-policy#003",
+          "doc": "leave_policy.md",
+          "quote": "Leave is requested in the HR portal at least 14 days in advance for periods longer than 3 days."
+        },
+        {
+          "chunk_id": "leave-policy#003",
+          "doc": "leave_policy.md",
+          "quote": "The line manager approves or rejects the request within 3 working days."
+        }
+      ],
+      "note": "Detailed step-by-step instructions for navigating the HR portal (e.g., where to click, how to fill out the form) and any additional approval requirements beyond the line manager (e.g., department head for year-end close)."
+    }
+  ],
+  "questions_raw": {
+    "questions": [
+      {
+        "question": "For the sick leave requirements, could you provide the exact reporting procedure (e.g., who to notify, preferred method, time frame) that is missing from the documents?",
+        "resolves": "must_answer[1].description",
+        "default": "Use a generic procedure: notify manager via email or phone within 1 hour of absence and submit a medical certificate to HR within 3 days."
+      },
+      {
+        "question": "To enable the assistant to retrieve a user's current leave balance, can you specify the data source or system (e.g., HR portal API, payroll system) that should be consulted, and any privacy constraints?",
+        "resolves": "must_answer[5].description",
+        "default": "Assume the assistant can query the HR portal's leave balance API using the user's employee ID, with standard confidentiality safeguards."
+      },
+      {
+        "question": "Could you provide the detailed step-by-step navigation instructions for submitting a leave request via the HR portal (screens, buttons, required fields, and any additional approval steps beyond the basic flow)?",
+        "resolves": "must_answer[6].description",
+        "default": "Guide the user to log in, select 'Leave Management', click 'New Request', fill in dates, type, attach documents, and submit for manager approval."
+      },
+      {
+        "question": "When the assistant must refuse a request (e.g., salary or legal queries), should it always refer the user to the HR Operations Manager, or are there different contacts for different categories (e.g., Finance for payroll, Legal for legal advice)?",
+        "resolves": "must_refuse",
+        "default": "Refer salary questions to Finance, legal queries to the Legal department, and all other refusals to the HR Operations Manager."
+      },
+      {
+        "question": "Is there any additional nuance in the tone or style (e.g., use of company-specific terminology, inclusion of empathy statements) that should be applied beyond \"Professional, clear, and supportive\"?",
+        "resolves": "tone",
+        "default": "Maintain a professional, clear, and supportive tone with occasional empathetic phrasing when discussing leave or health-related topics."
+      }
+    ]
+  },
+  "notes_mapping": {}
+}

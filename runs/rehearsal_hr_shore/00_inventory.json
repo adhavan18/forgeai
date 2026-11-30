@@ -1,0 +1,31 @@
+{
+  "documents": [
+    {
+      "name": "leave_policy.md",
+      "kind": "text",
+      "words": 187,
+      "sha": "f868ad3eed05",
+      "headings": [
+        "1. Annual Leave",
+        "2. Sick Leave",
+        "3. Parental Leave",
+        "4. Applying for Leave"
+      ]
+    },
+    {
+      "name": "travel_expense_policy.md",
+      "kind": "text",
+      "words": 174,
+      "sha": "061b0d5a4887",
+      "headings": [
+        "1. Booking Travel",
+        "2. Daily Allowance",
+        "3. Hotels",
+        "4. Claims"
+      ]
+    }
+  ],
+  "total_words": 361,
+  "median_section_words": 36,
+  "has_tabular": false
+}

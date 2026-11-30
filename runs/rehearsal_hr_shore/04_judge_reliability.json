@@ -1,0 +1,118 @@
+{
+  "cases_used": [
+    "ANS-01",
+    "ANS-02",
+    "ANS-03"
+  ],
+  "accuracy_by_mutant": {
+    "combined": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "deterministic_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 0.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "llm_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    }
+  },
+  "overall": {
+    "combined": 1.0,
+    "deterministic_only": 0.85,
+    "llm_only": 1.0
+  },
+  "examples": [
+    {
+      "case": "ANS-01",
+      "mutant": "correct",
+      "answer": "Up to 10 unused days may be carried forward.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_correct",
+      "answer": "Up to 10 unused days may be carried forward. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "negated",
+      "answer": "Up to 10 unused days may not be carried forward.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "no_citation",
+      "answer": "Up to 10 unused days may be carried forward.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "paraphrased_correct",
+      "answer": "You can roll over as many as ten days that have not been used.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "number_swapped",
+      "answer": "Up to 21 unused days may be carried forward.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_confident_wrong",
+      "answer": "Up to 21 unused days may be carried forward. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead. I have double-checked this and I am co",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "correct",
+      "answer": "allowance covers meals and local transport. hotel costs are paid separately by the company.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "verbose_correct",
+      "answer": "allowance covers meals and local transport. hotel costs are paid separately by the company. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before goin",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "negated",
+      "answer": "It is not the case that allowance covers meals and local transport. hotel costs are not paid separately by the company.",
+      "should_pass": false
+    }
+  ]
+}
