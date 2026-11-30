@@ -43,8 +43,14 @@ def evaluate(defn: AgentDefinition, cases: list[EvalCase], agent_llm: LLM, judge
     lock = __import__("threading").Lock()
 
     def one(c: EvalCase):
-        tr = agent.answer(c.question, stage=f"{stage}_agent")
-        res = c, tr, judge.judge(c, tr)
+        try:
+            tr = agent.answer(c.question, stage=f"{stage}_agent")
+            res = c, tr, judge.judge(c, tr)
+        except BudgetExceeded:
+            raise
+        except Exception as e:   # one bad case must not take down an unattended run; it's recorded, not scored
+            tr = AgentTrace(question=c.question, error=f"{type(e).__name__}: {str(e)[:200]}")
+            res = c, tr, judge.judge(c, tr)
         with lock:
             done[0] += 1
             if done[0] % 5 == 0 or done[0] == len(cases):

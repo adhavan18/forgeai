@@ -414,6 +414,11 @@ class LLM:
                              json_mode=True, max_tokens=int(max_tokens * (1.5 ** attempt)), seed=seed + attempt)
             try:
                 obj = extract_json(text)
+                # every prompt asks for an object; some models answer with a list (seen with gemma)
+                if isinstance(obj, list) and len(obj) == 1 and isinstance(obj[0], dict):
+                    obj = obj[0]
+                if not isinstance(obj, dict):
+                    raise ValueError(f"expected a JSON object, got {type(obj).__name__}")
                 return schema.model_validate(obj) if schema else obj
             except (ValueError, ValidationError) as e:
                 err = f"{str(e)[:600]} | model said: {text[:200]!r}"

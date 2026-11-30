@@ -95,7 +95,9 @@ honest note: the brief says "small" models. i started with gpt-oss-20b as the ag
 
 ## hosting
 
-the console ships as a docker image (`Dockerfile`) that runs as-is on a hugging face space (docker sdk, port 7860), render or fly. the embedding model is baked into the image so the first question isn't a 100 mb download. secrets come from the host's environment, never the repo:
+**the hosted console is a read-only snapshot on github pages** (`docs/`, built by `scripts/export_static.py`). every committed run is there as a full report: requirements with their evidence, the eval set with traces, the judge test, iterations and the agent itself. "ask the agent" replays real answers recorded during the evaluation run, clearly labelled. asking new questions and building agents need models, so those run locally (one command, below) or on a server.
+
+for a live server the console ships as a docker image (`Dockerfile`, port 7860) that runs on render, fly or any container host (hugging face now asks for a paid plan for docker spaces, so the free hosted version is the snapshot). the embedding model is baked into the image so the first question isn't a 100 mb download. secrets come from the host's environment, never the repo:
 
 ```
 GROQ_API_KEY=...                 # or any other provider key

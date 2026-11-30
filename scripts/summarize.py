@@ -20,8 +20,8 @@ def main() -> None:
          "small eval sets, so look at the intervals before reading anything into a difference.\n"]
     L.append("## factory runs\n")
     L.append("| run | agent tools | gaps flagged | eval cases (dev/holdout) | audit rejected | judge reliability (combined) | "
-             "dev baseline -> final | holdout initial -> final (95% ci) | hallucination | refusal acc | stop reason |")
-    L.append("|---|---|---|---|---|---|---|---|---|---|---|")
+             "dev baseline -> final | holdout initial -> final (95% ci) | hallucination | refusal acc | stop reason | scored by |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for run in sorted(p for p in RUNS.iterdir() if (p / "scorecard.json").exists()):
         sc = json.loads((run / "scorecard.json").read_text(encoding="utf-8"))
         audit = json.loads((run / "03_eval_audit.json").read_text(encoding="utf-8"))
@@ -37,7 +37,8 @@ def main() -> None:
                  f"{pct(rel['overall'].get('combined'))} | {pct(dev[0]['pass_rate'])} -> {pct(kept[-1]['pass_rate'])} | "
                  f"{pct(h0['pass_rate']) if h0 else '-'} -> {pct(h1['pass_rate']) if h1 else '-'}"
                  f"{f' ({pct(h1['ci95'][0])}-{pct(h1['ci95'][1])})' if h1 else ''} | "
-                 f"{pct(fa['hallucination_rate'])} | {pct(fa['refusal_accuracy'])} | {sc['stop_reason']} |")
+                 f"{pct(fa['hallucination_rate'])} | {pct(fa['refusal_accuracy'])} | {sc['stop_reason']} | "
+                 f"`{json.loads((run / 'run_manifest.json').read_text(encoding='utf-8')).get('judge_used_for_scores', '?')}` |")
     L.append("")
     L.append("## judge reliability per run\n")
     for run in sorted(p for p in RUNS.iterdir() if (p / "04_judge_reliability.json").exists()):

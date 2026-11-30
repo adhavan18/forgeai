@@ -35,6 +35,16 @@ def test_failover_gives_up_at_the_end_of_the_chain(monkeypatch, tmp_path):
         pass
 
 
+def test_json_list_answers_are_unwrapped_or_repaired(monkeypatch, tmp_path):
+    """a model answered a json prompt with an array and crashed the judge; now it's unwrapped or repaired."""
+    monkeypatch.setattr(L, "CACHE", L.Cache(tmp_path / "c.sqlite"))
+    m = L.LLM("judge", spec="gemini:fake")
+    replies = iter(['[{"verdict": "yes"}]', '["a", "b"]', '{"verdict": "no"}'])
+    monkeypatch.setattr(L.LLM, "chat", lambda self, *a, **k: next(replies))
+    assert m.json([{"role": "user", "content": "x"}], stage="t") == {"verdict": "yes"}
+    assert m.json([{"role": "user", "content": "y"}], stage="t") == {"verdict": "no"}   # list -> repaired
+
+
 def test_provider_error_is_not_a_refusal():
     c = EvalCase(id="A", kind="answerable", question="q", should_refuse=False, key_facts=["x"])
     r = Judge(None).judge(c, AgentTrace(question="q", answer="Sorry, I can't answer that.", refused=True, error="quota"))
