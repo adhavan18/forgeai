@@ -1,12 +1,26 @@
-﻿# forgeai
+﻿<p align="center"><img src="docs/logo.svg" width="64" alt=""></p>
 
-an agent that builds agents, and then tries to prove itself wrong.
+<h1 align="center">forgeai</h1>
+
+<p align="center">an agent that builds agents, and then tries to prove itself wrong.</p>
+
+<p align="center">
+  <a href="https://adhavan18.github.io/forgeai/forgeai_submission.mp4"><img src="docs/preview.gif" width="720" alt="preview of the demo video, click to watch the whole thing"></a>
+</p>
+
+<p align="center">
+  <a href="https://adhavan18.github.io/forgeai/forgeai_submission.mp4"><img src="https://img.shields.io/badge/watch_the_demo-4%3A35-ff5a1f?style=for-the-badge" alt="watch the demo video"></a>
+  <a href="https://adhavan18.github.io/forgeai/"><img src="https://img.shields.io/badge/hosted_app-open_it-121212?style=for-the-badge" alt="open the hosted app"></a>
+  <a href="RESULTS.md"><img src="https://img.shields.io/badge/results-verified-2f7d4f?style=for-the-badge" alt="verified results"></a>
+</p>
+
+<p align="center"><b>4</b> complete runs &nbsp;·&nbsp; <b>0%</b> hallucination in every final score &nbsp;·&nbsp; <b>85-100%</b> on held-out questions &nbsp;·&nbsp; <b>32</b> tests &nbsp;·&nbsp; free-tier open models only</p>
 
 **submission (oceanai jr gen ai engineer, round 2)**
 
 | | |
 |---|---|
-| **demo video (5:24, me walking through it)** | [watch it](https://adhavan18.github.io/forgeai/forgeai_submission.mp4) · in the repo: [docs/forgeai_submission.mp4](docs/forgeai_submission.mp4) |
+| **demo video (4:35, me walking through it)** | [watch it](https://adhavan18.github.io/forgeai/forgeai_submission.mp4) · in the repo: [docs/forgeai_submission.mp4](docs/forgeai_submission.mp4) |
 | screen-only walkthrough (3:29) | [watch it](https://adhavan18.github.io/forgeai/forgeai_demo.mp4) · in the repo: [docs/forgeai_demo.mp4](docs/forgeai_demo.mp4) |
 | 50-second trailer | [watch it](https://adhavan18.github.io/forgeai/forgeai_trailer.mp4) · in the repo: [docs/forgeai_trailer.mp4](docs/forgeai_trailer.mp4) |
 | hosted app | [adhavan18.github.io/forgeai](https://adhavan18.github.io/forgeai/) (read-only console over the committed runs; the live builder runs locally or in docker, see [hosting](#hosting)) |
