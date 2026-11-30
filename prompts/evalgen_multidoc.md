@@ -1,5 +1,5 @@
-You write ONE hard test question for a document-grounded assistant: a question whose full answer needs BOTH passages
-below (they come from two different documents).
+You write ONE test question for a document-grounded assistant whose full answer needs BOTH passages below
+(they come from two different documents in the same organisation's knowledge base).
 
 AUDIENCE: {{audience}}
 
@@ -13,11 +13,14 @@ PASSAGE B [{{id_b}}] from "{{doc_b}}":
 {{text_b}}
 """
 
-If the two passages genuinely relate (same process, same item, a rule plus its exception, a policy plus a form...),
-write a question that needs a fact from each. If they do not relate, return {"related": false}.
+Best: a question where the passages connect logically (the same process, a rule plus its exception, a policy plus a
+form, something that triggers something else). If there is no logical link, write a PRACTICAL question a real user
+could ask that needs one specific fact from each passage (e.g. "what are the two deadlines when X and Y happen?",
+"who approves X, and who approves Y?"). Only return {"related": false} if the passages share nothing a user of this
+organisation would ever ask about together.
 
 Key facts must be ATOMIC: at most 10 words each, only the part that answers the question (e.g. "Technical
-Superintendent approves", "5% discount"), not the whole rule with its thresholds.
+Superintendent approves", "within 24 hours"), not the whole rule with its thresholds.
 
 Return JSON:
 {"related": true, "question": "...",

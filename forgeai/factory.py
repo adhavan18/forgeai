@@ -54,7 +54,10 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     log(f"loaded {len(docs)} documents, {inv['total_words']} words")
     manifest = {"brief": str(brief_path), "docs": str(docs_dir), "today": today.isoformat(),
                 "models": {"builder": builder.spec, "agent": agent_llm.spec, "judge": judge_llm.spec, "checker": checker.spec},
-                "doc_hashes": {d.name: d.sha for d in docs}, "started": dt.datetime.now().isoformat(timespec="seconds")}
+                "doc_hashes": {d.name: d.sha for d in docs}, "started": dt.datetime.now().isoformat(timespec="seconds"),
+                # which version of every generation prompt produced this run's artifacts
+                "prompt_hashes": {p.name: __import__("hashlib").sha256(p.read_bytes()).hexdigest()[:12]
+                                  for p in sorted((Path(__file__).resolve().parent.parent / "prompts").glob("*.md"))}}
 
     # 1-2. intake + groundability -------------------------------------------------------
     answer_fn = intake_mod.interactive_answer if interactive else (lambda i, c: None)

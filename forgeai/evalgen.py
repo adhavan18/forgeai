@@ -226,10 +226,10 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
     audit.raw["multi_doc"] = 0
     if len({c.doc for c in chunks}) >= 2:
         idx = Index(chunks, defn.retrieval.model_copy(update={"top_k": 8}))
-        anchors = [c for c in _pick_chunks(chunks, req, 12, rng) if c.doc in text_docs]
+        anchors = [c for c in _pick_chunks(chunks, req, 18, rng) if c.doc in text_docs]
         tries = 0
         for a in anchors:
-            if sum(x.kind == "multi_doc" for x in cases) >= 4 or tries >= 9:
+            if sum(x.kind == "multi_doc" for x in cases) >= 4 or tries >= 14:
                 break
             hits, _ = idx.search(a.text[:600], k=8)
             b = next((h for h, _ in hits if h.doc != a.doc), None)
@@ -243,6 +243,7 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
             except LLMError:
                 continue
             if not out.get("related"):
+                audit.raw["multi_doc_pairs_declined"] = audit.raw.get("multi_doc_pairs_declined", 0) + 1
                 continue
             audit.raw["multi_doc"] += 1
             q = str(out.get("question", ""))
