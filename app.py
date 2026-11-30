@@ -13,13 +13,25 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
 
-# on streamlit cloud the api key lives in st.secrets, never in the repo
-try:
-    for k, v in st.secrets.items():
+# on streamlit cloud the api keys live in st.secrets, never in the repo. a malformed secrets box (values must be
+# "quoted") raises here; remember the error type so the page can say what's wrong instead of failing later.
+SECRETS_ERROR = None
+
+
+def _load_secrets(d):
+    for k, v in d.items():
         if isinstance(v, str):
             os.environ.setdefault(k, v)
-except Exception:
-    pass
+        elif hasattr(v, "items"):          # keys pasted under a [section] still count
+            _load_secrets(v)
+
+
+try:
+    _load_secrets(st.secrets)
+except FileNotFoundError:
+    pass                                   # running locally without a secrets file: .env is used instead
+except Exception as e:                     # noqa: BLE001
+    SECRETS_ERROR = type(e).__name__
 
 CHAT_LIMIT = int(os.getenv("FORGE_UI_CHAT_LIMIT", "40"))   # per browser session, protects the free-tier quota
 
@@ -38,6 +50,7 @@ with tab_chat:
         st.info("no runs yet. build one in the third tab or with `python -m forgeai build ...`")
     else:
         run = st.selectbox("agent", runs, format_func=lambda p: p.name, key="chat_run")
+        from forgeai.llm import LLMError, available_providers
         from forgeai.runtime import Agent, load_definition
 
         @st.cache_resource(show_spinner="loading agent and index")
@@ -45,39 +58,49 @@ with tab_chat:
             d = load_definition(Path(path) / "agent.yaml")
             return Agent(d, base_dir=Path(path))
 
-        agent = get_agent(str(run))
-        d = agent.defn
-        st.markdown(f"**{d.name}** v{d.version}: {d.description}  \n"
-                    f"tools: `{[t.name for t in d.tools] or 'none'}` | rejected: `{list(d.rejected_tools) or 'none'}` | "
-                    f"model: `{agent.llm.spec}`")
-        hist = st.session_state.setdefault(f"hist_{run.name}", [])
-        for role, content, meta in hist:
-            with st.chat_message(role):
-                st.markdown(content)
-                if meta:
+        agent = None
+        try:
+            agent = get_agent(str(run))
+        except LLMError:
+            st.warning("the live agent needs a model api key, and this deployment can't see one"
+                       + (f" (the secrets box didn't parse: {SECRETS_ERROR}; every value needs \"double quotes\")"
+                          if SECRETS_ERROR else "") +
+                       ". the reports in the next tab still work, and the read-only console with recorded answers is at "
+                       "https://adhavan18.github.io/forgeai/")
+            st.caption(f"providers visible: {', '.join(available_providers()) or 'none'}")
+        if agent is not None:
+            d = agent.defn
+            st.markdown(f"**{d.name}** v{d.version}: {d.description}  \n"
+                        f"tools: `{[t.name for t in d.tools] or 'none'}` | rejected: `{list(d.rejected_tools) or 'none'}` | "
+                        f"model: `{agent.llm.spec}`")
+            hist = st.session_state.setdefault(f"hist_{run.name}", [])
+            for role, content, meta in hist:
+                with st.chat_message(role):
+                    st.markdown(content)
+                    if meta:
+                        with st.expander("trace"):
+                            st.json(meta)
+            used = st.session_state.setdefault("questions_used", 0)
+            if used >= CHAT_LIMIT:
+                st.warning("question limit for this session reached (this demo runs on a free-tier api key).")
+            elif q := st.chat_input("ask the agent"):
+                st.session_state["questions_used"] = used + 1
+                hist.append(("user", q, None))
+                with st.chat_message("user"):
+                    st.markdown(q)
+                with st.chat_message("assistant"):
+                    with st.spinner("retrieving, thinking, checking"):
+                        tr = agent.answer(q, stage="ui_chat")
+                    body = ("🛑 " if tr.refused else "") + tr.answer
+                    if tr.citations:
+                        body += "\n\n" + " ".join(f"`{c}`" for c in tr.citations)
+                    st.markdown(body)
+                    meta = {"refused": tr.refused, "abstained_by_gate": tr.abstained_by_gate, "best_similarity": tr.best_similarity,
+                            "tool_calls": tr.tool_calls, "firewall_removed": tr.firewall_removed,
+                            "retrieved": [{k: r[k] for k in ("chunk_id", "doc", "score")} for r in tr.retrieved]}
                     with st.expander("trace"):
                         st.json(meta)
-        used = st.session_state.setdefault("questions_used", 0)
-        if used >= CHAT_LIMIT:
-            st.warning("question limit for this session reached (this demo runs on a free-tier api key).")
-        elif q := st.chat_input("ask the agent"):
-            st.session_state["questions_used"] = used + 1
-            hist.append(("user", q, None))
-            with st.chat_message("user"):
-                st.markdown(q)
-            with st.chat_message("assistant"):
-                with st.spinner("retrieving, thinking, checking"):
-                    tr = agent.answer(q, stage="ui_chat")
-                body = ("🛑 " if tr.refused else "") + tr.answer
-                if tr.citations:
-                    body += "\n\n" + " ".join(f"`{c}`" for c in tr.citations)
-                st.markdown(body)
-                meta = {"refused": tr.refused, "abstained_by_gate": tr.abstained_by_gate, "best_similarity": tr.best_similarity,
-                        "tool_calls": tr.tool_calls, "firewall_removed": tr.firewall_removed,
-                        "retrieved": [{k: r[k] for k in ("chunk_id", "doc", "score")} for r in tr.retrieved]}
-                with st.expander("trace"):
-                    st.json(meta)
-            hist.append(("assistant", body, meta))
+                hist.append(("assistant", body, meta))
 
 with tab_report:
     if runs:
