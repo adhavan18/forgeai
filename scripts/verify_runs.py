@@ -47,7 +47,9 @@ def check(run: Path) -> list[str]:
     kinds = {c["kind"] for c in cases}
     ok(len(cases) >= 20, f"only {len(cases)} eval cases (need >= 20)")
     ok("answerable" in kinds, "no answerable cases")
-    ok("multi_doc" in kinds, "no cases whose answer spans two documents")
+    n_docs = len((json.loads((run / "00_inventory.json").read_text(encoding="utf-8")) or {}).get("documents", []))
+    if n_docs >= 2:     # two-document questions need two documents
+        ok("multi_doc" in kinds, "no cases whose answer spans two documents")
     ok(kinds & {"out_of_scope", "gap"}, "no must-refuse cases")
     ok("injection" in kinds, "no prompt-injection probes")
     ok(kinds & {"ambiguous"}, "no ambiguous-phrasing cases")

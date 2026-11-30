@@ -212,7 +212,14 @@ class Judge:
         tool_ok = True
         if case.expected_tool:
             used = {t["tool"] for t in tr.tool_calls}
-            tool_ok = case.expected_tool in used or res.fact_recall >= 1.0
+            live = not case.key_facts and not case.expected_value      # live-data case: no fixed answer to match
+            if live:
+                calls = [t for t in tr.tool_calls if t["tool"] == case.expected_tool]
+                tool_ok = bool(calls) and not any(isinstance(t.get("result"), dict) and t["result"].get("error") for t in calls)
+                if calls and not tool_ok:
+                    notes.append(f"{case.expected_tool} returned an error: {str(calls[-1].get('result'))[:120]}")
+            else:
+                tool_ok = case.expected_tool in used or res.fact_recall >= 1.0
             if case.expected_tool not in used:
                 notes.append(f"expected tool {case.expected_tool} not called (used: {sorted(used) or 'none'})")
         res.passed = res.fact_recall >= PASS_RECALL and res.grounded and res.citation_valid and tool_ok

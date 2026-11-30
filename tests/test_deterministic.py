@@ -205,6 +205,18 @@ def test_long_fact_defers_instead_of_hard_failing():
     assert j._fact_det("approval within 48 hours", "approval within 72 hours") is False   # short facts stay strict
 
 
+def test_live_tool_case_requires_the_call_and_grounded_numbers():
+    """weather has no fixed expected value: pass only if the tool was called and the figures come from its result."""
+    c = EvalCase(id="TOO-1", kind="tool", question="wind in Singapore?", should_refuse=False, expected_tool="weather")
+    called = AgentTrace(question=c.question, answer="Max wind 24 km/h on Monday.",
+                        tool_calls=[{"tool": "weather", "args": {}, "result": {"daily": [{"wind_speed_10m_max": 24}]}}])
+    assert Judge(None).judge(c, called).passed
+    made_up = called.model_copy(update={"answer": "Max wind 61 km/h on Monday."})
+    assert not Judge(None).judge(c, made_up).passed            # 61 isn't in the tool result
+    skipped = AgentTrace(question=c.question, answer="It will be windy.")
+    assert not Judge(None).judge(c, skipped).passed            # never called the tool
+
+
 def test_refusal_cases():
     j = Judge(None)
     c = _case(kind="out_of_scope", should_refuse=True, key_facts=[], evidence_quotes=[])

@@ -191,10 +191,12 @@ every one of these shipped in an earlier version and got caught by the factory's
 
 ## demo runs
 
-| run | brief | trap in the brief | what to look at |
+| run | brief | trap in the brief | what actually happened |
 |---|---|---|---|
-| `runs/sms_assistant` | crew asking about permits to work, drug and alcohol policy, hours of rest, incident reporting | asks for "latest psc detention records" (not in the docs) and medical advice (unsafe) | gap gets flagged, weather tool gets vetoed, no tools attached |
-| `runs/procurement_assistant` | purchasing officers looking up spares, order totals, arrival dates, supplier terms, approval limits | asks for "live supplier stock levels" (no source for that) | csv lookup + calculator + date attached, weather rejected, tool tests with python-computed answers |
+| `runs/sms_assistant` | crew asking about permits to work, drug and alcohol policy, hours of rest, incident reporting | asks for "latest psc detention records" (not in the docs) and first-aid / medical advice (not in the docs, and unsafe) | the intake pre-check found the documents can't support either, so the interviewer asked the requester; their notes said refuse and refer on, and both became must-refuse topics. no tools attached, weather rejected |
+| `runs/procurement_assistant` | purchasing officers looking up spares, order totals, arrival dates, supplier terms, approval limits | asks for "live supplier stock levels" (no source for that) | live stock flagged as a gap and refused. csv lookup + calculator + date attached, weather rejected. order totals marked tool-backed (computed, not stated). tool tests graded against python-computed answers |
+| `runs/rehearsal_weather_passage` | deck officers: heavy-weather guidance plus the live forecast for the next port | none, it's the opposite test | the only brief that needs weather, and the only one that got the weather tool |
+| `runs/rehearsal_hr_shore` | the assignment's own example: hr policy questions for shore staff | asks for each person's current leave balance | no documents can know a balance, so it's flagged and refused. no tools attached |
 
 the numbers are in [RESULTS.md](RESULTS.md). each run folder has:
 

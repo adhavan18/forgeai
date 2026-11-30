@@ -129,9 +129,19 @@ def _col(cols: list[str], pat: str) -> Optional[str]:
     return next((c for c in cols if re.search(pat, c, re.I)), None)
 
 
+LIVE_WEATHER_PLACES = ["Singapore", "Rotterdam", "Mumbai", "Fujairah", "Kochi"]
+
+
 def tool_cases(docs: list[Document], defn: AgentDefinition, rng: random.Random, today: dt.date) -> list[EvalCase]:
     names = {t.name for t in defn.tools}
     out: list[EvalCase] = []
+    if "weather" in names:
+        # live data has no fixed expected value. the test is behavioural: the agent must call the tool, and every
+        # figure in its answer must come from the tool's result (the judge's grounding check enforces that)
+        for place in rng.sample(LIVE_WEATHER_PLACES, 2):
+            out.append(EvalCase(id="", kind="tool", should_refuse=False,
+                                question=f"What's the wind forecast for {place} over the next 3 days?",
+                                expected_tool="weather", generated_by="template:live_weather"))
     for d in docs:
         if d.kind != "csv" or len(d.rows) < 3 or "csv_lookup" not in names:
             continue
