@@ -66,10 +66,13 @@ def value_in_answer(value: str, answer: str) -> bool:
 
 
 class Judge:
-    def __init__(self, llm: Optional[LLM], use_llm: bool = True, use_deterministic: bool = True):
+    def __init__(self, llm: Optional[LLM], use_llm: bool = True, use_deterministic: bool = True,
+                 allowed: Optional[list[str]] = None):
         self.llm = llm
         self.use_llm = use_llm and llm is not None
         self.use_det = use_deterministic
+        # sentences the agent is supposed to say (its approved refusal / referral message) aren't claims to verify
+        self.allowed = [norm(a) for a in (allowed or []) if a]
 
     # ------------------------------------------------------------------ facts
     def _fact_det(self, fact: str, answer: str) -> Optional[bool]:
@@ -127,6 +130,8 @@ class Judge:
         allowed_dates = dates_in(ctx)
         bad = []
         for s in sentences(answer):
+            if any(fuzz.partial_ratio(norm(s), a) >= 90 for a in self.allowed):
+                continue
             extra = numbers(s) - allowed
             # numbers that are part of a date the tool produced are fine
             if extra and dates_in(s) and dates_in(s) <= allowed_dates | dates_in(ctx):
@@ -139,7 +144,7 @@ class Judge:
                 budget -= 1
                 try:
                     out = self.llm.json([{"role": "user", "content": load_prompt(
-                        "judge_support", sentence=s, passages=ctx[:6000])}], stage="judge", max_tokens=300)
+                        "judge_support", sentence=s, answer=answer[:2000], passages=ctx[:6000])}], stage="judge", max_tokens=300)
                 except LLMError:
                     continue
                 claims = out.get("claims")

@@ -93,9 +93,10 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     # so only the grading is redone). a report never mixes two graders.
     for attempt in range(3):
         judge_spec = judge_llm.spec
-        judge = Judge(judge_llm)
-        reliability = judge_reliability(cases, judge, {"deterministic_only": Judge(None),
-                                                       "llm_only": Judge(judge_llm, use_deterministic=False)},
+        refusal = [cands[0].refusal_message]
+        judge = Judge(judge_llm, allowed=refusal)
+        reliability = judge_reliability(cases, judge, {"deterministic_only": Judge(None, allowed=refusal),
+                                                       "llm_only": Judge(judge_llm, use_deterministic=False, allowed=refusal)},
                                         log, max_cases=judge_audit_cases, paraphraser=builder)
 
         # prompt tournament on dev ---------------------------------------------------------
@@ -154,9 +155,9 @@ def run_compare(run: Path, other: Path, out_md: Path, today: Optional[dt.date] =
     manifest = json.loads((run / "run_manifest.json").read_text(encoding="utf-8"))
     today = today or dt.date.fromisoformat(manifest["today"])
     cases = [EvalCase.model_validate(json.loads(l)) for l in (run / "03_evals.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    judge = Judge(judge_llm)
     factory_def = load_definition(run / "agent.yaml")
     other_def = load_definition(other)
+    judge = Judge(judge_llm, allowed=[factory_def.refusal_message, other_def.refusal_message])
     rows_f = evaluate(factory_def, cases, agent_llm, judge, run, today, stage="compare_factory")
     rows_o = evaluate(other_def, cases, agent_llm, judge, other.parent, today, stage="compare_other")
     sf, so = scorecard(rows_f, 0, "factory", "all"), scorecard(rows_o, 0, other_def.name, "all")
@@ -206,7 +207,7 @@ def run_regression(old_run: Path, new_docs: Path, out: Path, today: Optional[dt.
     defn = generate(req, docs, kdir, builder, log=log)[0]
     save_definition(defn, out / "agent.yaml")
     cases = [EvalCase.model_validate(json.loads(l)) for l in (old_run / "03_evals.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    judge = Judge(judge_llm)
+    judge = Judge(judge_llm, allowed=[defn.refusal_message])
     rows = evaluate(defn, cases, agent_llm, judge, out, today or dt.date.today(), stage="regression")
     old = {}
     for f in ("final_dev.jsonl", "final_holdout.jsonl"):

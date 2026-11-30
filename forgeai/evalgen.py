@@ -262,6 +262,34 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
                                   audit={"source_chunks": [a.id, b.id]}))
     log(f"evalgen: multi-doc {sum(x.kind == 'multi_doc' for x in cases)} kept")
 
+    # --- answerability audit (second model) ------------------------------------------
+    # a generated question can be unanswerable from its own evidence ("who is responsible?" when the passage
+    # never says who), or expect facts it never asked for. both make a correct agent "fail". a different model
+    # checks each case; unanswerable ones are dropped, unneeded facts removed.
+    audited = []
+    for c in cases:
+        if c.kind not in ("answerable", "multi_doc"):
+            audited.append(c)
+            continue
+        try:
+            out = checker.json([{"role": "user", "content": load_prompt(
+                "evalgen_answerability", question=c.question, evidence="\n".join(c.evidence_quotes),
+                facts="\n".join(f"- {f}" for f in c.key_facts))}], stage="evalgen_audit")
+        except LLMError:
+            audited.append(c)            # audit unavailable: keep the case rather than silently shrinking the set
+            continue
+        if str(out.get("answerable", True)).lower() in ("false", "no"):
+            audit.reject(c.kind, c.question, f"not_answerable_as_asked: {str(out.get('why', ''))[:140]}")
+            continue
+        needed_raw = [str(x) for x in (out.get("needed_facts") or [])]
+        needed = [f for f in c.key_facts if any(fuzz.ratio(norm(f), norm(n)) >= 85 for n in needed_raw)]
+        if needed and len(needed) < len(c.key_facts):
+            audit.notes.append(f"dropped {len(c.key_facts) - len(needed)} key fact(s) the question doesn't ask for: {c.question[:70]}")
+            c.key_facts = needed
+        audited.append(c)
+    cases = audited
+    log(f"evalgen: answerability audit kept {sum(c.kind in ('answerable', 'multi_doc') for c in cases)} cases")
+
     # --- ambiguous rewrites of answerable cases ---------------------------------------
     base = [c for c in cases if c.kind == "answerable"]
     rng.shuffle(base)

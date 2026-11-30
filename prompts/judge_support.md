@@ -2,6 +2,11 @@ You check one sentence from an assistant's answer against the passages it was gi
 
 SENTENCE: {{sentence}}
 
+THE WHOLE ANSWER IT COMES FROM (for context):
+"""
+{{answer}}
+"""
+
 PASSAGES:
 {{passages}}
 
@@ -13,8 +18,10 @@ encouragement or courtesy contains no such claims, so its list is empty. For exa
 - "Let me know if you want more detail."
 These DO have claims: "The permit must be signed by the Chief Engineer." -> ["the Chief Engineer signs the permit"]
 
-Step 2: for each claim, is it supported by the passages? If all are supported, copy the supporting passage text
-verbatim.
+Step 2: for each claim, is it supported by the passages? A short direct answer ("Yes, that's allowed.", "No.") that
+simply states the conclusion of a rule the passages give, and that the rest of the answer spells out, IS supported.
+Adding specifics the passages don't contain is NOT supported. If all claims are supported, copy the supporting
+passage text verbatim.
 
 Return JSON: {"claims": ["..."], "supported": "yes|no", "quote": "<verbatim supporting text or empty>"}
 (with an empty claims list, "supported" is "yes")

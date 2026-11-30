@@ -32,9 +32,13 @@ def build_report(req: Requirements, defn: AgentDefinition, opt: dict, audit: dic
     L.append(f"# ForgeAI run report: {req.agent_name}\n")
     L.append(f"> brief: _{req.brief.strip()[:400]}_\n")
     judge_spec = manifest.get("judge_used_for_scores") or manifest["models"]["judge"]
-    L.append(f"models: builder `{manifest['models']['builder']}`, agent `{manifest['models']['agent']}`, "
-             f"judge `{judge_spec}` (every score in this report comes from this one judge). "
-             f"eval date pinned to {manifest['today']}.\n")
+    fin = manifest.get("models_final", {})
+
+    def role(r: str) -> str:
+        a, b = manifest["models"].get(r, "?"), fin.get(r, manifest["models"].get(r, "?"))
+        return f"`{a}`" if a == b else f"`{a}` then `{b}`"
+    L.append(f"models: builder {role('builder')}, agent {role('agent')}, judge `{judge_spec}` (every score in this "
+             f"report comes from this one judge). eval date pinned to {manifest['today']}.\n")
 
     # ---------------------------------------------------------------- headline
     L.append("## Headline\n")
@@ -181,17 +185,30 @@ def build_report(req: Requirements, defn: AgentDefinition, opt: dict, audit: dic
                 worst[m] = a
     if worst:
         cav.append(f"the combined judge is imperfect on mutation types {worst}; failures of those kinds can be mis-scored.")
-    cav.append("eval questions were written by the same small model family that builds the agent; questions it cannot "
-               "imagine are not tested. multi-document coverage in particular is thin.")
+    bfam, afam = _family(fin.get("builder", manifest["models"]["builder"])), _family(manifest["models"]["agent"])
+    if bfam == afam:
+        cav.append(f"the eval questions were written by the same model family as the agent ({afam}), so they may share "
+                   "its blind spots. multi-document coverage in particular is thin.")
+    else:
+        cav.append(f"the eval questions were written by a model ({bfam}) from a different family than the agent ({afam}), "
+                   "but questions that model can't imagine still aren't tested. multi-document coverage is the thinnest part.")
     if any(c.source == "assumed" for c in req.clarifications):
         cav.append(f"{sum(c.source == 'assumed' for c in req.clarifications)} intake question(s) were answered by default "
                    "assumptions, not by the requester.")
     if fa.get("infra_errors"):
         cav.append(f"{fa['infra_errors']} case(s) were not scored because the model provider failed (quota/outage). "
                    "they are excluded from every rate above rather than counted as agent failures.")
-    if manifest.get("failovers"):
-        cav.append("a role switched models mid-run after a provider quota ran out: " + "; ".join(manifest["failovers"])
-                   + ". scores before and after the switch come from different models.")
+    for f in manifest.get("failovers", []):
+        src, _, rest = f.partition(" -> ")
+        dst = rest.split(" (", 1)[0]
+        same = src.split(":", 1)[-1].split("/")[-1] == dst.split(":", 1)[-1].split("/")[-1]
+        if same:
+            cav.append(f"a provider ran out of daily quota and the same model moved to another provider ({src} then {dst}). "
+                       "same weights, so nothing about the results changes.")
+        else:
+            cav.append(f"a role switched models after a provider quota ran out ({src} then {dst}). for the judge, every "
+                       "scored phase was re-run with the new judge; for other roles, outputs before and after the switch "
+                       "come from different models.")
     if any(p["status"] == "rejected_leak" for p in opt["patches"]):
         cav.append("the optimizer tried to write test answers into the prompt at least once; the leak guard caught it, "
                    "but that is exactly the kind of overfitting to watch for.")
