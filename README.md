@@ -6,7 +6,7 @@ an agent that builds agents, and then tries to prove itself wrong.
 
 | | |
 |---|---|
-| demo video (walkthrough, narrated) | [watch it](https://adhavan18.github.io/forgeai/forgeai_demo.mp4) · in the repo: [docs/forgeai_demo.mp4](docs/forgeai_demo.mp4) |
+| demo video (3:29 walkthrough) | [watch it](https://adhavan18.github.io/forgeai/forgeai_demo.mp4) · in the repo: [docs/forgeai_demo.mp4](docs/forgeai_demo.mp4) |
 | 50-second trailer | [watch it](https://adhavan18.github.io/forgeai/forgeai_trailer.mp4) · in the repo: [docs/forgeai_trailer.mp4](docs/forgeai_trailer.mp4) |
 | hosted app | [adhavan18.github.io/forgeai](https://adhavan18.github.io/forgeai/) (read-only console over the committed runs; the live builder runs locally or in docker, see [hosting](#hosting)) |
 | results | [RESULTS.md](RESULTS.md): every number re-checked by `scripts/verify_runs.py`, plus my hand review of every remaining failure |
