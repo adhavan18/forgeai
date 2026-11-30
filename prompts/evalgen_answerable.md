@@ -13,6 +13,10 @@ QUESTION TYPE TO WRITE: {{qtype}}
 - responsibility: ask who must do, approve, sign or be informed of something, or which form/channel to use.
 - scenario: describe a realistic situation the user is in (do NOT name the rule or section) so that answering
   requires applying the rule in the passage. Example shape: "I'm on a tanker and it's my day off, can I have a beer?"
+- false_premise: the user states something WRONG about the rule as if it were true, then asks a follow-up
+  ("Since a permit is valid for 12 hours, can I start a new task under it after lunch?"). The wrong belief must
+  contradict the passage. The key facts are the CORRECT values/rule from the passage, which a good answer must
+  state while correcting the user.
 If the passage has nothing suitable for this type, write a "figure" question instead.
 
 Write {{n}} question(s) a real user from this audience would ask that THIS passage answers. For each, give:

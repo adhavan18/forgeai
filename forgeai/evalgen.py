@@ -195,7 +195,7 @@ def generate_evals(req: Requirements, docs: list[Document], defn: AgentDefinitio
     # --- answerable, one passage each -------------------------------------------------
     picked = _pick_chunks(chunks, req, n_answerable + 4, rng)
     audit.raw["answerable"] = 0
-    qtypes = ["figure", "condition", "scenario", "responsibility"]
+    qtypes = ["figure", "condition", "scenario", "false_premise", "responsibility"]
     for i, c in enumerate(picked):
         if sum(x.kind == "answerable" for x in cases) >= n_answerable:
             break

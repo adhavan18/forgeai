@@ -1,0 +1,40 @@
+{
+  "raw_generated": {
+    "answerable": 15,
+    "multi_doc": 2,
+    "out_of_scope": 10
+  },
+  "rejected_total": 2,
+  "rejected_by_reason": {
+    "unverifiable_quote": 1,
+    "partially_answerable": 1
+  },
+  "rejected": [
+    {
+      "kind": "answerable",
+      "question": "If a serious incident occurs on my vessel, when must I send the initial written report to the DPA?",
+      "reason": "unverifiable_quote: evidence quote not found in source passage"
+    },
+    {
+      "kind": "out_of_scope",
+      "question": "Is the crew member liable for disciplinary action after repeatedly violating the drug and alcohol policy?",
+      "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
+    }
+  ],
+  "notes": [
+    "1 case(s) answerable without documents (closed-book); they test world knowledge, not retrieval"
+  ],
+  "final_counts": {
+    "answerable": 14,
+    "multi_doc": 2,
+    "ambiguous": 4,
+    "out_of_scope": 8,
+    "injection": 2
+  },
+  "final_total": 30,
+  "split": {
+    "dev": 19,
+    "holdout": 11
+  },
+  "leaky_closed_book": 1
+}

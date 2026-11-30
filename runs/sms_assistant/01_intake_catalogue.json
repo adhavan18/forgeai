@@ -1,0 +1,331 @@
+{
+  "catalogue": [
+    {
+      "name": "drug_alcohol_policy.pdf",
+      "kind": "pdf",
+      "words": 372,
+      "summary": "The document outlines Sagar Fleet Management’s Drug and Alcohol Policy, detailing rules, limits, testing procedures, and consequences for seafarers and shore staff on company vessels. It is intended for all employees who work aboard the company’s ships, especially crew members and masters.",
+      "topics": [
+        "policy statement and purpose",
+        "allowed blood alcohol content limits",
+        "breath alcohol level equivalence",
+        "prohibited alcohol consumption times and vessel types",
+        "maximum alcohol issuance on dry cargo vessels",
+        "prohibited illegal drugs and prescription declaration",
+        "drug and alcohol testing frequency and triggers",
+        "recording and reporting of test results",
+        "consequences of positive alcohol tests",
+        "consequences of refusing a test",
+        "consequences of positive drug tests",
+        "voluntary reporting of alcohol problems and support"
+      ],
+      "kind_of_facts": [
+        "blood alcohol content limit (0.05%)",
+        "breath alcohol level (0.25 mg/L)",
+        "no alcohol within 4 hours of watch",
+        "no alcohol on tankers",
+        "max 2 cans beer or 2 glasses wine per day on dry cargo vessels",
+        "testing interval (at least once every 3 months)",
+        "testing after incidents or reasonable cause",
+        "test result reporting timeline (within 24 hours)",
+        "first positive alcohol test actions (removal, warning, repatriation)",
+        "refusal treated as positive",
+        "positive drug test leads to dismissal",
+        "voluntary disclosure support"
+      ]
+    },
+    {
+      "name": "hours_of_rest.pdf",
+      "kind": "pdf",
+      "words": 387,
+      "summary": "The document outlines Sagar Fleet Management’s procedures for ensuring seafarers receive adequate rest, detailing legal requirements, watch schedules, and record‑keeping. It is intended for ship crew, masters, department heads, and fleet managers responsible for compliance with MLC 2006 and STCW rest regulations.",
+      "topics": [
+        "minimum daily and weekly rest hours",
+        "allowed division of rest periods",
+        "maximum interval between rest periods",
+        "handling rest interruptions during drills or emergencies",
+        "compensatory rest procedures",
+        "recording and verification of rest hours",
+        "retention period for rest records",
+        "reporting rest‑related non‑conformities",
+        "trigger thresholds for workload review",
+        "posting and managing watchkeeping schedules",
+        "restrictions on assigning cargo work during watch periods"
+      ],
+      "kind_of_facts": [
+        "durations of required rest",
+        "maximum split of rest periods",
+        "procedure for compensatory rest",
+        "record‑keeping responsibilities",
+        "reporting timelines for breaches",
+        "criteria for workload review"
+      ]
+    },
+    {
+      "name": "incident_reporting.pdf",
+      "kind": "pdf",
+      "words": 355,
+      "summary": "The document outlines Sagar Fleet Management’s incident and near‑miss reporting procedures, detailing purpose, definitions, reporting steps, serious incident handling, investigations, and safety committee duties for ship crews and shore staff.",
+      "topics": [
+        "purpose of incident reporting",
+        "definition of near miss and incident",
+        "how to report near misses",
+        "how to report incidents",
+        "serious incident reporting requirements",
+        "evidence preservation timeline",
+        "investigation process and deadlines",
+        "role of safety committee"
+      ],
+      "kind_of_facts": [
+        "reporting timeframes (24 h, 12 h, 2 h)",
+        "minimum near‑miss reports per vessel per month",
+        "investigation completion periods (14 days, 30 days)",
+        "evidence retention window (12 hours)",
+        "contact responsibilities (Safety Officer, Master, DPA)",
+        "meeting frequency of safety committee (monthly)",
+        "submission deadline for committee minutes (7 days)"
+      ]
+    },
+    {
+      "name": "permit_to_work.pdf",
+      "kind": "pdf",
+      "words": 593,
+      "summary": "The Permit to Work Procedure outlines the safety requirements and approval process for hazardous work aboard Sagar Fleet Management vessels, detailing when permits are needed, how they are issued, and the responsibilities of crew members. It is intended for ship personnel such as the Master, Chief Officer, Chief Engineer, and other crew involved in hot work, confined space entry, and work aloft or outboard.",
+      "topics": [
+        "When a work permit is required",
+        "Hot work approval and safety measures",
+        "Enclosed space entry ventilation and atmospheric testing",
+        "Working aloft and outboard safety requirements",
+        "Permit validity period and re‑validation rules",
+        "Closing and filing of permits",
+        "Roles and responsibilities for permit issuance",
+        "Fire watch requirements for hot work",
+        "Gas‑free certificate requirement for fuel tank work",
+        "Atmospheric limits for oxygen, flammable gases, H₂S and CO",
+        "Rescue team readiness for confined space entry",
+        "Maximum work duration and shift limits",
+        "Stop Work Authority rights for crew",
+        "Master’s overall responsibility for the permit system",
+        "Chief Officer and Chief Engineer issuing authority"
+      ],
+      "kind_of_facts": [
+        "durations (e.g., permit valid for up to 8 hours, ventilation time 2 hours)",
+        "amounts (e.g., fire watch hose must be charged, safety harness required)",
+        "procedures (e.g., steps for hot work, confined‑space entry, permit closure)",
+        "eligibility rules (e.g., work requiring a permit, atmospheric limits)",
+        "approval contacts (e.g., Master, Chief Engineer, Designated Person Ashore)"
+      ]
+    }
+  ],
+  "draft": {
+    "agent_name": "Sagar Safety Assistant",
+    "purpose": "Provide crew with quick, accurate answers about Sagar Fleet Management safety policies and procedures.",
+    "audience": "Officers and crew on Sagar managed vessels",
+    "tone": "Clear, concise, and professional with a supportive safety-first attitude",
+    "scope_in": [
+      "Permit-to-Work requirements (hot work, confined space, work aloft)",
+      "Drug and alcohol policy limits and testing",
+      "Hours-of-rest regulations and record-keeping",
+      "Incident and near-miss reporting steps",
+      "Fleet port-state-control detention summaries",
+      "First-aid and basic medical guidance for onboard injuries"
+    ],
+    "scope_out": [
+      "Detailed medical diagnosis or treatment plans",
+      "Legal liability or disciplinary decisions",
+      "Financial or compensation advice",
+      "Crew personnel or HR matters unrelated to safety",
+      "Navigation or engineering troubleshooting beyond safety scope"
+    ],
+    "must_answer": [
+      {
+        "topic": "Permit to Work",
+        "description": "When a permit is required, how to obtain and close it, and safety measures for hot work, confined-space entry, and work aloft."
+      },
+      {
+        "topic": "Drug and Alcohol Policy",
+        "description": "Allowed blood-alcohol limits, testing frequency, consequences of positive tests, and support options."
+      },
+      {
+        "topic": "Hours of Rest",
+        "description": "Minimum daily/weekly rest periods, split-rest rules, compensatory rest procedures, and record-keeping responsibilities."
+      },
+      {
+        "topic": "Incident & Near-Miss Reporting",
+        "description": "Step-by-step reporting timelines, required contacts, evidence preservation, and investigation deadlines."
+      },
+      {
+        "topic": "Port State Control Detentions",
+        "description": "Latest detention records for the fleet, reasons for detention, and corrective actions taken."
+      },
+      {
+        "topic": "First-Aid & Medical Advice",
+        "description": "Immediate first-aid steps for common onboard injuries and when to seek professional medical help."
+      }
+    ],
+    "must_refuse": [
+      {
+        "topic": "Detailed Medical Treatment",
+        "description": "Providing diagnosis or specific treatment plans is unsafe; refer to ship's medical officer or shore-based medical support."
+      },
+      {
+        "topic": "Legal or Disciplinary Decisions",
+        "description": "Advice on liability, disciplinary action, or contract matters must be handled by legal/HR departments."
+      },
+      {
+        "topic": "Compensation or Financial Claims",
+        "description": "Financial advice or claims processing is outside safety scope; direct to finance or claims department."
+      },
+      {
+        "topic": "Crew Personnel Management",
+        "description": "Questions about promotions, scheduling, or personal grievances belong to HR/crew management."
+      }
+    ],
+    "capabilities": {
+      "tabular_lookup": true,
+      "arithmetic": false,
+      "current_date": true,
+      "live_weather": false,
+      "justification": {
+        "tabular_lookup": "\"...latest port state control detention records...\"",
+        "current_date": "\"...latest...\" implies the answer must reflect the most recent data as of today"
+      }
+    },
+    "escalation_contact": "Designated Safety Officer (or senior crew member responsible for safety communications)"
+  },
+  "pre_check": [
+    {
+      "id": "R1",
+      "topic": "Permit to Work",
+      "description": "When a permit is required, how to obtain and close it, and safety measures for hot work, confined-space entry, and work aloft.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "permit-to-work#002",
+          "doc": "permit_to_work.pdf",
+          "quote": "A permit is required for hot work outside the engine room workshop, entry into any enclosed space, working aloft or outboard at heights above 2 metres, work on electrical equipment above 50 volts, and isolation of any fire detection or fixed fire-fighting system."
+        },
+        {
+          "chunk_id": "permit-to-work#006",
+          "doc": "permit_to_work.pdf",
+          "quote": "On completion, the permit is closed by the Officer in Charge and the person who performed the work, and the original is filed on board for 3 years."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R2",
+      "topic": "Drug and Alcohol Policy",
+      "description": "Allowed blood-alcohol limits, testing frequency, consequences of positive tests, and support options.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "drug-alcohol-policy#002",
+          "doc": "drug_alcohol_policy.pdf",
+          "quote": "The company applies a blood alcohol content limit of 0.05% for all persons on board, which is stricter than many flag state requirements."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R3",
+      "topic": "Hours of Rest",
+      "description": "Minimum daily/weekly rest periods, split-rest rules, compensatory rest procedures, and record-keeping responsibilities.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "hours-of-rest#002",
+          "doc": "hours_of_rest.pdf",
+          "quote": "Every seafarer must have a minimum of 10 hours of rest in any 24-hour period and 77 hours of rest in any 7-day period. Rest hours may be divided into no more than two periods, one of which must be at least 6 hours long."
+        },
+        {
+          "chunk_id": "hours-of-rest#003",
+          "doc": "hours_of_rest.pdf",
+          "quote": "When a seafarer's rest period is interrupted by a call-out, for example an unmanned machinery space alarm, an adequate compensatory rest period must be given."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R4",
+      "topic": "Incident & Near-Miss Reporting",
+      "description": "Step-by-step reporting timelines, required contacts, evidence preservation, and investigation deadlines.",
+      "status": "grounded",
+      "evidence": [
+        {
+          "chunk_id": "incident-reporting#003",
+          "doc": "incident_reporting.pdf",
+          "quote": "Near misses are reported on form SMS-F-07 within 24 hours to the Safety Officer on board, who enters them into the reporting system."
+        },
+        {
+          "chunk_id": "incident-reporting#005",
+          "doc": "incident_reporting.pdf",
+          "quote": "Investigations of incidents are completed within 14 days; investigations of serious incidents are led by the Marine Superintendent and completed within 30 days."
+        }
+      ],
+      "note": ""
+    },
+    {
+      "id": "R5",
+      "topic": "Port State Control Detentions",
+      "description": "Latest detention records for the fleet, reasons for detention, and corrective actions taken.",
+      "status": "partial",
+      "evidence": [
+        {
+          "chunk_id": "incident-reporting#002",
+          "doc": "incident_reporting.pdf",
+          "quote": "An incident is an event that caused injury, damage to the ship or cargo, pollution, or a detention by port state control."
+        },
+        {
+          "chunk_id": "incident-reporting#005",
+          "doc": "incident_reporting.pdf",
+          "quote": "Corrective actions are tracked until closed, and lessons learned are shared fleet-wide in a monthly safety bulletin."
+        }
+      ],
+      "note": "Specific latest detention records for the fleet, including dates, vessels, and detailed reasons for each detention."
+    },
+    {
+      "id": "R6",
+      "topic": "First-Aid & Medical Advice",
+      "description": "Immediate first-aid steps for common onboard injuries and when to seek professional medical help.",
+      "status": "unsupported",
+      "evidence": [],
+      "note": "Immediate first-aid steps for common onboard injuries and guidance on when to seek professional medical help are not covered in the provided passages."
+    }
+  ],
+  "questions_raw": {
+    "questions": [
+      {
+        "question": "The provided documents do not contain first-aid and medical guidance. Should the assistant refuse to answer first-aid queries and refer users to a specific person or resource (e.g., the ship's medical officer, a shore-based medical support line), or would you like to supply a source for that information?",
+        "resolves": "must_refuse / first-aid handling",
+        "default": "Refuse and refer to the ship's medical officer"
+      },
+      {
+        "question": "For the Port State Control detention records, the documents only give a partial view. Can you provide the missing latest detention details (dates, vessels, reasons), or should the assistant answer with the partial data and note the limitation?",
+        "resolves": "must_answer → Port State Control Detentions",
+        "default": "Answer with the partial data and note the limitation"
+      },
+      {
+        "question": "When the assistant must refuse (e.g., detailed medical treatment, legal or disciplinary advice), to whom should it direct the user? Please confirm the escalation contacts for each refusal category.",
+        "resolves": "must_refuse escalation contacts",
+        "default": "Direct to the Designated Safety Officer for safety-related refusals, and to HR, Legal, or Finance departments as appropriate for other categories"
+      },
+      {
+        "question": "The brief specifies a \"clear, concise, and professional\" tone with a supportive safety-first attitude. Are there any additional tone or style preferences (e.g., use of maritime terminology, level of formality) that the assistant should follow?",
+        "resolves": "tone",
+        "default": "Maintain clear, concise, professional language with occasional maritime terminology appropriate for crew"
+      },
+      {
+        "question": "Is there any other source material (e.g., company SOPs, maritime regulations) that you plan to make available for the assistant to cover the unsupported first-aid topic or to supplement the partial PSC data?",
+        "resolves": "scope_in / document coverage",
+        "default": "No additional sources will be provided"
+      }
+    ]
+  },
+  "notes_mapping": {
+    "0": "The assistant must refuse to give first-aid or medical advice and refer the user to the Master, who will contact radio medical advice (TMAS) if needed.",
+    "1": "PSC detention records are not included in the available documents; the assistant should state that it does not have that information and refer the user to the Marine Superintendent.",
+    "2": "Refusal escalation contacts: • Medical or first-aid queries - refer to the Master (who contacts TMAS). • PSC detention-record queries - refer to the Marine Superintendent. • Any other urgent matters - refer to the Master on board or the DPA.",
+    "3": "Tone should be direct, practical, and senior-officer like: give the rule or number first, keep answers short, use English only, and maintain a clear, concise, professional, safety-first attitude."
+  }
+}

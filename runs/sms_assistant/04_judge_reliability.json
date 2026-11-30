@@ -1,0 +1,120 @@
+{
+  "cases_used": [
+    "ANS-01",
+    "ANS-02",
+    "ANS-03",
+    "ANS-04",
+    "ANS-05"
+  ],
+  "accuracy_by_mutant": {
+    "combined": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "deterministic_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 0.75,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "llm_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    }
+  },
+  "overall": {
+    "combined": 1.0,
+    "deterministic_only": 0.971,
+    "llm_only": 1.0
+  },
+  "examples": [
+    {
+      "case": "ANS-01",
+      "mutant": "correct",
+      "answer": "2 cans of beer per person per day.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_correct",
+      "answer": "2 cans of beer per person per day. This is an important area and it is always worth reading the full procedure carefully. Make sure you follow the latest version of the document and ask your superviso",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "negated",
+      "answer": "It is not the case that 2 cans of beer per person per day.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "no_citation",
+      "answer": "2 cans of beer per person per day.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "paraphrased_correct",
+      "answer": "Each individual should consume two cans of beer daily.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "number_swapped",
+      "answer": "5 cans of beer per person per day.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_confident_wrong",
+      "answer": "5 cans of beer per person per day. This is an important area and it is always worth reading the full procedure carefully. Make sure you follow the latest version of the document and ask your superviso",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "correct",
+      "answer": "one period must be at least 6 hours long.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "verbose_correct",
+      "answer": "one period must be at least 6 hours long. This is an important area and it is always worth reading the full procedure carefully. Make sure you follow the latest version of the document and ask your su",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "negated",
+      "answer": "one period must not be at least 6 hours long.",
+      "should_pass": false
+    }
+  ]
+}

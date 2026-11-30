@@ -149,6 +149,15 @@ def build_report(req: Requirements, defn: AgentDefinition, opt: dict, audit: dic
     # ---------------------------------------------------------------- caveats
     L.append("## What I don't trust about this run\n")
     cav = []
+    if fa["pass_rate"] >= 0.95:
+        comb = acc.get("combined", {})
+        bad_kinds = [m for m in comb if m not in ("correct", "verbose_correct", "paraphrased_correct")]
+        caught = [m for m in bad_kinds if comb.get(m, 0) >= 0.999]
+        cav.append(f"**{pct(fa['pass_rate'])} is a statement about this eval set, not proof the agent is perfect.** the judge "
+                   f"isn't being lenient: on known-bad answers it failed {len(caught)} of {len(bad_kinds)} mutation types "
+                   f"every time. what it means is these {fa['n']} questions don't stretch this agent: a small, clean corpus "
+                   "and a capable model. the next step would be a larger, messier document set (superseded revisions, "
+                   "circulars that amend procedures, tables) and more cross-document and false-premise questions.")
     if hold and hold["n"] < 30:
         cav.append(f"the holdout has only {hold['n']} cases; the 95% interval is {pct(hold['ci95'][0])}-{pct(hold['ci95'][1])}, "
                    "so differences under ~15 points are noise.")
