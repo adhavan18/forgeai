@@ -128,6 +128,15 @@ def test_tool_backed_topic_is_not_a_gap(monkeypatch):
     assert any(t.topic == "live_stock_levels" for t in out.must_refuse)
 
 
+def test_escalation_contact_never_a_python_repr():
+    """a model returned contacts as a mapping and the agent's refusal message showed "{'Medical': ...}"."""
+    from forgeai.intake import contact_text
+    out = contact_text({"Medical": "the Master (who contacts TMAS)", "PSC": "Marine Superintendent"})
+    assert "{" not in out and "'" not in out
+    assert out == "the Master (who contacts TMAS) (medical); Marine Superintendent (psc)"
+    assert contact_text(["Master", "DPA"]) == "Master; DPA" and contact_text("the DPA") == "the DPA"
+
+
 def test_csv_tool_needs_a_csv():
     notes = []
     caps = _caps({"tabular_lookup": True}, "look up parts in the catalogue", has_csv=False, notes=notes)

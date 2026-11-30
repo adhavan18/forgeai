@@ -87,6 +87,16 @@ def _caps(raw: dict, text_for_evidence: str, has_csv: bool, notes: list[str]) ->
     return caps
 
 
+def contact_text(v) -> str:
+    """models sometimes return escalation contacts as a mapping ({"medical": "the Master", ...}). turn it into text
+    a user can read; a python repr once ended up inside an agent's refusal message."""
+    if isinstance(v, dict):
+        return "; ".join(f"{str(w).strip()} ({str(k).strip().lower()})" for k, w in v.items() if str(w).strip())
+    if isinstance(v, list):
+        return "; ".join(str(x).strip() for x in v if str(x).strip())
+    return str(v or "").strip()
+
+
 def _topics_from(items, prefix: str) -> list[Topic]:
     out = []
     for i, t in enumerate((items or [])[:10]):
@@ -161,7 +171,7 @@ def run_intake(brief: str, docs: list[Document], llm: LLM, answer_fn: AnswerFn,
         purpose=str(final.get("purpose", "")), audience=str(final.get("audience", "")), tone=str(final.get("tone", "")),
         scope_in=[str(x) for x in final.get("scope_in", [])], scope_out=[str(x) for x in final.get("scope_out", [])],
         must_answer=topics(final.get("must_answer"), "R"), must_refuse=topics(final.get("must_refuse"), "X"),
-        capabilities=caps, escalation_contact=str(final.get("escalation_contact", "")),
+        capabilities=caps, escalation_contact=contact_text(final.get("escalation_contact", "")),
         clarifications=qs,
         assumptions=[str(a) for a in final.get("assumptions", [])] + notes,
     )

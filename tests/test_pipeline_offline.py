@@ -138,4 +138,5 @@ def test_full_factory_offline(fake_llm):
 
     # regression: changed documents, old eval set
     assert run_regression(out, demo / "docs_v2", fake_llm / "reg", log=lambda m: None) == 0
-    assert "Broke" in (fake_llm / "reg" / "REGRESSION.md").read_text(encoding="utf-8")
+    reg = (fake_llm / "reg" / "REGRESSION.md").read_text(encoding="utf-8")
+    assert "Real regressions" in reg and "Out of date" in reg

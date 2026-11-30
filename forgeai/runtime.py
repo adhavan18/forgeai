@@ -62,7 +62,7 @@ class Agent:
                  today=None):
         self.defn = defn
         self.llm = llm or LLM("agent")
-        kdir = Path(defn.knowledge_dir)
+        kdir = Path(str(defn.knowledge_dir).replace("\\", "/"))   # definitions written on windows still load on linux/mac
         if not kdir.is_absolute() and base_dir is not None:
             kdir = (base_dir / kdir).resolve()
         self.kdir = kdir
