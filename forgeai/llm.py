@@ -54,13 +54,14 @@ PREFERRED = {
     "ollama": {"agent": ["qwen2.5:3b-instruct", "qwen2.5:7b-instruct"], "judge": ["llama3.2:3b", "llama3.1:8b"]},
     "openrouter": {"agent": ["meta-llama/llama-3.1-8b-instruct"], "judge": ["qwen/qwen-2.5-7b-instruct"]},
     "gemini": {"agent": ["gemma-4-26b-a4b-it", "gemma-3-12b-it"], "builder": ["gemma-4-31b-it", "gemma-4-26b-a4b-it"],
-               "judge": ["gemma-4-31b-it", "gemma-4-26b-a4b-it"]},
+               "judge": ["gemma-4-26b-a4b-it", "gemma-4-31b-it"]},
 }
-# which provider each role tries first. agent (qwen) and judge (gpt-oss) come from different model families.
+# which provider each role tries first: three different model families on purpose.
+# builder = openai gpt-oss, agent = alibaba qwen, judge = google gemma (the judge never grades its own family).
 ROLE_ORDER = {
     "agent": ["cerebras", "groq", "gemini", "openrouter", "ollama"],
     "builder": ["groq", "cerebras", "gemini", "openrouter", "ollama"],
-    "judge": ["groq", "gemini", "cerebras", "openrouter", "ollama"],
+    "judge": ["gemini", "groq", "cerebras", "openrouter", "ollama"],
 }
 
 T = TypeVar("T", bound=BaseModel)
@@ -397,8 +398,9 @@ class LLM:
         msgs = list(messages)
         err = ""
         for attempt in range(3):
+            # a long json cut off by the token limit can't be repaired in the same budget: give retries more room
             text = self.chat(msgs, stage=stage, temperature=temperature if attempt == 0 else 0.0,
-                             json_mode=True, max_tokens=max_tokens, seed=seed + attempt)
+                             json_mode=True, max_tokens=int(max_tokens * (1.5 ** attempt)), seed=seed + attempt)
             try:
                 obj = extract_json(text)
                 return schema.model_validate(obj) if schema else obj

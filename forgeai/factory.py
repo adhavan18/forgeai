@@ -87,33 +87,42 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     _w(out / "03_evals.jsonl", [c.model_dump() for c in cases])
     _w(out / "03_eval_audit.json", audit)
 
-    # 5. judge + judge self-test ------------------------------------------------------
-    judge = Judge(judge_llm)
-    reliability = judge_reliability(cases, judge, {"deterministic_only": Judge(None),
-                                                   "llm_only": Judge(judge_llm, use_deterministic=False)},
-                                    log, max_cases=judge_audit_cases, paraphraser=builder)
+    # 5-6. everything that produces a score runs with ONE judge model. if the judge's provider runs out mid-way
+    # and it fails over, these phases are re-run from the start with the new judge (agent answers are cached,
+    # so only the grading is redone). a report never mixes two graders.
+    for attempt in range(3):
+        judge_spec = judge_llm.spec
+        judge = Judge(judge_llm)
+        reliability = judge_reliability(cases, judge, {"deterministic_only": Judge(None),
+                                                       "llm_only": Judge(judge_llm, use_deterministic=False)},
+                                        log, max_cases=judge_audit_cases, paraphraser=builder)
+
+        # prompt tournament on dev ---------------------------------------------------------
+        dev = [c for c in cases if c.split == "dev"]
+        tournament = []
+        best = cands[0]
+        if len(cands) > 1:
+            scored = []
+            for d in cands:
+                rows = evaluate(d, dev, agent_llm, judge, out, today, stage="tournament")
+                sc = scorecard(rows, 0, d.provenance["prompt_style"], "dev")
+                scored.append((sc.pass_rate, -sc.hallucination_rate, sc.mean_fact_recall, d, sc))
+                log(f"tournament: {d.provenance['prompt_style']} dev pass {sc.pass_rate:.2f} halluc {sc.hallucination_rate:.2f}")
+            scored.sort(key=lambda x: x[:3], reverse=True)
+            best = scored[0][3]
+            for s in scored:
+                tournament.append({"style": s[3].provenance["prompt_style"], **{k: getattr(s[4], k) for k in (
+                    "pass_rate", "hallucination_rate", "refusal_accuracy", "mean_fact_recall")}, "winner": s[3] is best})
+
+        # critic-optimizer ----------------------------------------------------------------
+        opt = optimize(best, cases, agent_llm, judge, builder, out, out / "05_iterations", today, max_iter=max_iter, log=log)
+        if judge_llm.spec == judge_spec:
+            break
+        log(f"judge switched {judge_spec} -> {judge_llm.spec} mid-way; re-scoring every phase with one judge")
+    manifest["judge_used_for_scores"] = judge_llm.spec
     _w(out / "04_judge_reliability.json", reliability)
-
-    # prompt tournament on dev -------------------------------------------------------------
-    dev = [c for c in cases if c.split == "dev"]
-    tournament = []
-    best = cands[0]
-    if len(cands) > 1:
-        scored = []
-        for d in cands:
-            rows = evaluate(d, dev, agent_llm, judge, out, today, stage="tournament")
-            sc = scorecard(rows, 0, d.provenance["prompt_style"], "dev")
-            scored.append((sc.pass_rate, -sc.hallucination_rate, sc.mean_fact_recall, d, sc))
-            log(f"tournament: {d.provenance['prompt_style']} dev pass {sc.pass_rate:.2f} halluc {sc.hallucination_rate:.2f}")
-        scored.sort(key=lambda x: x[:3], reverse=True)
-        best = scored[0][3]
-        for s in scored:
-            tournament.append({"style": s[3].provenance["prompt_style"], **{k: getattr(s[4], k) for k in (
-                "pass_rate", "hallucination_rate", "refusal_accuracy", "mean_fact_recall")}, "winner": s[3] is best})
+    if tournament:
         _w(out / "02_tournament.json", tournament)
-
-    # 6. critic-optimizer -----------------------------------------------------------------
-    opt = optimize(best, cases, agent_llm, judge, builder, out, out / "05_iterations", today, max_iter=max_iter, log=log)
     final = opt["definition"]
     final.provenance.update({"requirements_sha": str(hash(req.model_dump_json()))[-10:], "built": manifest["started"],
                              "agent_model": agent_llm.spec})
@@ -161,7 +170,7 @@ def run_compare(run: Path, other: Path, out_md: Path, today: Optional[dt.date] =
     L.append("## by kind\n\n| kind | factory | " + other_def.name + " |\n|---|---|---|")
     for kind in sorted(set(sf.by_kind) | set(so.by_kind)):
         a, b = sf.by_kind.get(kind, {}), so.by_kind.get(kind, {})
-        L.append(f"| {kind} | {a.get('passed', 0)}/{a.get('n', 0)} | {b.get('passed', 0)}/{b.get('n', 0)} |")
+        L.append(f"| {kind} | {int(a.get('passed', 0))}/{int(a.get('n', 0))} | {int(b.get('passed', 0))}/{int(b.get('n', 0))} |")
     fwin = [(c, rf, ro) for (c, _, rf), (_, _, ro) in zip(rows_f, rows_o) if rf.passed and not ro.passed]
     owin = [(c, rf, ro) for (c, _, rf), (_, _, ro) in zip(rows_f, rows_o) if ro.passed and not rf.passed]
     L.append(f"\n## where the factory wins ({len(fwin)})\n")

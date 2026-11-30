@@ -6,6 +6,14 @@ from typing import Any, Optional
 from .schemas import AgentDefinition, Requirements
 
 
+def _family(spec: str) -> str:
+    m = spec.split(":", 1)[-1].lower()
+    for fam in ("gpt-oss", "qwen", "gemma", "llama", "mistral", "deepseek"):
+        if fam in m:
+            return fam
+    return m
+
+
 def pct(x: Optional[float]) -> str:
     return "-" if x is None else f"{x * 100:.0f}%"
 
@@ -23,8 +31,10 @@ def build_report(req: Requirements, defn: AgentDefinition, opt: dict, audit: dic
     dev_cards = opt["scorecards"]
     L.append(f"# ForgeAI run report: {req.agent_name}\n")
     L.append(f"> brief: _{req.brief.strip()[:400]}_\n")
+    judge_spec = manifest.get("judge_used_for_scores") or manifest["models"]["judge"]
     L.append(f"models: builder `{manifest['models']['builder']}`, agent `{manifest['models']['agent']}`, "
-             f"judge `{manifest['models']['judge']}`. eval date pinned to {manifest['today']}.\n")
+             f"judge `{judge_spec}` (every score in this report comes from this one judge). "
+             f"eval date pinned to {manifest['today']}.\n")
 
     # ---------------------------------------------------------------- headline
     L.append("## Headline\n")
@@ -110,7 +120,7 @@ def build_report(req: Requirements, defn: AgentDefinition, opt: dict, audit: dic
             L.append(_row(j, *[pct(v.get(m)) for m in muts], pct(reliability["overall"].get(j))))
         L.append("\nverbose_* rows test verbosity bias (padding must not change the verdict). "
                  "position bias is avoided by design (no pairwise comparisons). self-preference: agent and judge are "
-                 + ("different model families." if manifest["models"]["agent"].split(":")[-1][:4] != manifest["models"]["judge"].split(":")[-1][:4]
+                 + ("different model families." if _family(manifest["models"]["agent"]) != _family(judge_spec)
                     else "**the same family in this run** - read the scores with that in mind."))
     L.append("")
 
