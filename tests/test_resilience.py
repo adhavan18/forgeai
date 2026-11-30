@@ -45,6 +45,19 @@ def test_json_list_answers_are_unwrapped_or_repaired(monkeypatch, tmp_path):
     assert m.json([{"role": "user", "content": "y"}], stage="t") == {"verdict": "no"}   # list -> repaired
 
 
+def test_json_with_raw_newlines_inside_strings():
+    """the 'checklist' prompt style made the builder emit bullet lists with literal newlines inside strings."""
+    assert L.extract_json('{"rules": "- one\n- two"}') == {"rules": "- one\n- two"}
+    assert L.extract_json('here you go: {"a": "x\ny"} thanks') == {"a": "x\ny"}
+
+
+def test_json_with_unescaped_quotes_inside_strings():
+    """real builder output: prose quotes inside a json string value, unescaped."""
+    raw = '{"answer_rules": "Begin with the rule (e.g., "Permit to Work must be issued") then explain.", "scope": "x"}'
+    out = L.extract_json(raw)
+    assert out["answer_rules"].startswith("Begin with the rule (e.g., \"Permit to Work") and out["scope"] == "x"
+
+
 def test_provider_error_is_not_a_refusal():
     c = EvalCase(id="A", kind="answerable", question="q", should_refuse=False, key_facts=["x"])
     r = Judge(None).judge(c, AgentTrace(question="q", answer="Sorry, I can't answer that.", refused=True, error="quota"))

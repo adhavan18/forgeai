@@ -329,6 +329,10 @@ class LLM:
             raise
         dt = time.time() - t0
         text = (data["choices"][0]["message"].get("content") or "")
+        if not text.strip():
+            self.last_empty = (f"{self.spec} returned no content (finish_reason="
+                               f"{data['choices'][0].get('finish_reason')}, usage={data.get('usage', {}).get('completion_tokens')}, "
+                               f"reasoning chars={len(str(data['choices'][0]['message'].get('reasoning') or ''))})")
         text = _THINK.sub("", text).strip().translate(_UNI)
         u = data.get("usage") or {}
         pt = u.get("prompt_tokens") or sum(len(m["content"]) for m in messages) // 4
@@ -423,7 +427,13 @@ class LLM:
                     raise ValueError(f"expected a JSON object, got {type(obj).__name__}")
                 return schema.model_validate(obj) if schema else obj
             except (ValueError, ValidationError) as e:
-                err = f"{str(e)[:600]} | model said: {text[:200]!r}"
+                detail = ""
+                try:
+                    json.loads(text[text.find("{"):] if "{" in text else text, strict=False)
+                except json.JSONDecodeError as je:   # tell the model exactly where its json broke
+                    detail = f" (json error: {je.msg} at char {je.pos}, near {text[max(0, je.pos - 60):je.pos + 20]!r})"
+                err = f"{str(e)[:600]}{detail} | model said: {text[:200]!r}" + (
+                    f" | {getattr(self, 'last_empty', '')}" if not text.strip() else "")
                 with USAGE._lock:
                     st.json_repairs += 1
                 msgs = list(messages) + [
@@ -436,13 +446,47 @@ class LLM:
         raise LLMError(f"[{stage}] could not get valid JSON after repairs: {err}")
 
 
+def _escape_inner_quotes(s: str) -> str:
+    """models write prose like (e.g., "do x") inside a json string without escaping the quotes. walk the text and
+    treat a quote inside a string as closing it only when the next non-space character is structural."""
+    out, in_str, esc = [], False, False
+    for i, ch in enumerate(s):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                nxt = next((c for c in s[i + 1:] if not c.isspace()), "")
+                if nxt in ",:}]" or nxt == "":
+                    in_str = False
+                else:
+                    out.append('\\"')
+                    continue
+        elif ch == '"':
+            in_str = True
+        out.append(ch)
+    return "".join(out)
+
+
 def extract_json(text: str) -> Any:
+    try:
+        return _extract_json(text)
+    except ValueError:
+        start = text.find("{")
+        if start == -1:
+            raise
+        return _extract_json(_escape_inner_quotes(text[start:]))
+
+
+def _extract_json(text: str) -> Any:
     text = _THINK.sub("", text).strip()
     fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
     if fence:
         text = fence.group(1).strip()
     try:
-        return json.loads(text)
+        # strict=False: models put literal newlines inside strings (bullet lists), which strict json rejects
+        return json.loads(text, strict=False)
     except json.JSONDecodeError:
         pass
     # first balanced {...} or [...]
@@ -468,7 +512,7 @@ def extract_json(text: str) -> Any:
                     depth -= 1
                     if depth == 0:
                         try:
-                            return json.loads(text[start:i + 1])
+                            return json.loads(text[start:i + 1], strict=False)
                         except json.JSONDecodeError:
                             break
             start = text.find(open_c, start + 1)
