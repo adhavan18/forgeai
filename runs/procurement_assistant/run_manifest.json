@@ -14,14 +14,36 @@
     "supplier_terms_gulf_ship_supply.md": "65151f50797f",
     "supplier_terms_kochi_marine.pdf": "8cdedf2b7ff1"
   },
-  "started": "2026-11-30T11:42:06",
+  "started": "2026-11-30T12:00:09",
+  "prompt_hashes": {
+    "evalgen_ambiguous.md": "aa27e94a4675",
+    "evalgen_answerability.md": "3fd2c3fcff24",
+    "evalgen_answerable.md": "5aefbed41351",
+    "evalgen_multidoc.md": "dbb411d22bc6",
+    "evalgen_refusal.md": "50f8b45115db",
+    "generator_glossary.md": "6b910dbeabd9",
+    "generator_prompt.md": "7bf6cc613b74",
+    "generator_tools.md": "42f1a496a091",
+    "ground_check.md": "38e7ac844a61",
+    "intake_answer_map.md": "a26889707d4f",
+    "intake_doc_summary.md": "6208947a3e8a",
+    "intake_draft.md": "beffafbb0b17",
+    "intake_questions.md": "486e5c187a16",
+    "intake_refine.md": "433b8abdfd8c",
+    "judge_fact.md": "34cc3ed10556",
+    "judge_paraphrase.md": "fe7fd1e1b034",
+    "judge_support.md": "d01efe181e04",
+    "optimizer_rule.md": "8bc4266c21c4"
+  },
   "judge_used_for_scores": "gemini:gemma-4-26b-a4b-it",
-  "failovers": [],
+  "failovers": [
+    "groq:openai/gpt-oss-120b -> cerebras:gpt-oss-120b (groq:openai/gpt-oss-120b: daily quota exhausted: {\"error\":{\"message\":\"Rate limit)"
+  ],
   "models_final": {
-    "builder": "groq:openai/gpt-oss-120b",
+    "builder": "cerebras:gpt-oss-120b",
     "agent": "cerebras:qwen-3.8-27b",
     "judge": "gemini:gemma-4-26b-a4b-it"
   },
-  "finished": "2026-11-30T11:46:42",
-  "wall_seconds": 299.6
+  "finished": "2026-11-30T12:01:40",
+  "wall_seconds": 117.6
 }

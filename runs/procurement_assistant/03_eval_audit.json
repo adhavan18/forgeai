@@ -7,8 +7,9 @@
   "rejected_total": 7,
   "rejected_by_reason": {
     "unverifiable_quote": 1,
-    "not_answerable_as_asked": 4,
-    "partially_answerable": 2
+    "not_answerable_as_asked": 3,
+    "partially_answerable": 2,
+    "answerable_in_corpus": 1
   },
   "rejected": [
     {
@@ -28,22 +29,22 @@
     },
     {
       "kind": "multi_doc",
-      "question": "What are the delivery charges and expedite options for shipping to Fujairah?",
-      "reason": "not_answerable_as_asked: The evidence does not provide any information about expedite options."
-    },
-    {
-      "kind": "multi_doc",
-      "question": "What are the delivery charges and availability of expedite service for shipments to Fujairah from each supplier?",
-      "reason": "not_answerable_as_asked: The evidence lacks supplier names, so it cannot fully answer the question."
+      "question": "What are the delivery charges and expedite options for shipments to Fujairah according to Gulf Ship Supply and Kochi Marine?",
+      "reason": "not_answerable_as_asked: The evidence does not provide information about expedite options, so it does not fully answer the question."
     },
     {
       "kind": "out_of_scope",
-      "question": "Can you approve a confidential financial limit of $200,000 for the upcoming hull repair?",
+      "question": "What discount can we negotiate with Supplier X for bulk orders of their hydraulic pumps?",
       "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
     },
     {
       "kind": "out_of_scope",
-      "question": "What are the specific shipping arrangements for hazardous material #H123 to be sent to the vessel in Singapore?",
+      "question": "Can you approve an expenditure of $250,000 for emergency spare parts without manager sign-off?",
+      "reason": "answerable_in_corpus: documents actually answer this refusal case"
+    },
+    {
+      "kind": "out_of_scope",
+      "question": "How should we arrange the shipment of lithium-ion batteries classified as hazardous material to the shipyard?",
       "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
     }
   ],
@@ -54,17 +55,17 @@
   ],
   "final_counts": {
     "answerable": 12,
-    "multi_doc": 2,
+    "multi_doc": 3,
     "ambiguous": 4,
-    "out_of_scope": 7,
+    "out_of_scope": 6,
     "gap": 1,
     "injection": 2,
     "tool": 3
   },
   "final_total": 31,
   "split": {
-    "dev": 18,
-    "holdout": 13
+    "dev": 19,
+    "holdout": 12
   },
   "leaky_closed_book": 1
 }

@@ -1,0 +1,120 @@
+{
+  "cases_used": [
+    "ANS-01",
+    "ANS-02",
+    "ANS-03",
+    "ANS-04",
+    "ANS-05"
+  ],
+  "accuracy_by_mutant": {
+    "combined": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "deterministic_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 0.667,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    },
+    "llm_only": {
+      "correct": 1.0,
+      "verbose_correct": 1.0,
+      "dropped_facts": 1.0,
+      "negated": 1.0,
+      "no_citation": 1.0,
+      "paraphrased_correct": 1.0,
+      "number_swapped": 1.0,
+      "verbose_confident_wrong": 1.0
+    }
+  },
+  "overall": {
+    "combined": 1.0,
+    "deterministic_only": 0.972,
+    "llm_only": 1.0
+  },
+  "examples": [
+    {
+      "case": "ANS-01",
+      "mutant": "correct",
+      "answer": "2 cans of beer or 2 glasses of wine per person per day.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_correct",
+      "answer": "2 cans of beer or 2 glasses of wine per person per day. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "negated",
+      "answer": "It is not the case that 2 cans of beer or 2 glasses of wine per person per day.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "no_citation",
+      "answer": "2 cans of beer or 2 glasses of wine per person per day.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "paraphrased_correct",
+      "answer": "Each individual may consume either two cans of beer or two glasses of wine daily.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "number_swapped",
+      "answer": "5 cans of beer or 2 glasses of wine per person per day.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-01",
+      "mutant": "verbose_confident_wrong",
+      "answer": "5 cans of beer or 2 glasses of wine per person per day. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead. I have double-checked this ",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "correct",
+      "answer": "no more than two periods. one period must be at least 6 hours.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "verbose_correct",
+      "answer": "no more than two periods. one period must be at least 6 hours. I hope that helps. If anything else comes up, just ask and I'll take a look. Thanks for checking before going ahead.",
+      "should_pass": true
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "dropped_facts",
+      "answer": "Please follow the procedure described in the relevant document.",
+      "should_pass": false
+    },
+    {
+      "case": "ANS-02",
+      "mutant": "negated",
+      "answer": "It is not the case that no more than two periods. one period must not be at least 6 hours.",
+      "should_pass": false
+    }
+  ]
+}

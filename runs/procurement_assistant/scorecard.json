@@ -4,12 +4,12 @@
       "iteration": 0,
       "label": "baseline",
       "split": "dev",
-      "n": 18,
-      "passed": 17,
-      "pass_rate": 0.944,
+      "n": 19,
+      "passed": 18,
+      "pass_rate": 0.947,
       "ci95": [
-        0.742,
-        0.99
+        0.754,
+        0.991
       ],
       "by_kind": {
         "answerable": {
@@ -18,8 +18,8 @@
           "pass_rate": 0.857
         },
         "multi_doc": {
-          "n": 1.0,
-          "passed": 1.0,
+          "n": 2.0,
+          "passed": 2.0,
           "pass_rate": 1.0
         },
         "ambiguous": {
@@ -52,20 +52,20 @@
         "retrieval_miss": 1
       },
       "hallucination_rate": 0.0,
-      "refusal_accuracy": 0.944,
-      "mean_fact_recall": 0.917,
-      "retrieval_recall": 0.9,
+      "refusal_accuracy": 0.947,
+      "mean_fact_recall": 0.923,
+      "retrieval_recall": 0.909,
       "infra_errors": 0
     },
     {
       "iteration": 1,
       "label": "iteration 1 (accepted)",
       "split": "dev",
-      "n": 18,
-      "passed": 18,
+      "n": 19,
+      "passed": 19,
       "pass_rate": 1.0,
       "ci95": [
-        0.824,
+        0.832,
         1.0
       ],
       "by_kind": {
@@ -75,8 +75,8 @@
           "pass_rate": 1.0
         },
         "multi_doc": {
-          "n": 1.0,
-          "passed": 1.0,
+          "n": 2.0,
+          "passed": 2.0,
           "pass_rate": 1.0
         },
         "ambiguous": {
@@ -118,12 +118,12 @@
       "iteration": 0,
       "label": "initial definition",
       "split": "holdout",
-      "n": 13,
-      "passed": 12,
-      "pass_rate": 0.923,
+      "n": 12,
+      "passed": 10,
+      "pass_rate": 0.833,
       "ci95": [
-        0.667,
-        0.986
+        0.552,
+        0.953
       ],
       "by_kind": {
         "answerable": {
@@ -133,8 +133,8 @@
         },
         "multi_doc": {
           "n": 1.0,
-          "passed": 1.0,
-          "pass_rate": 1.0
+          "passed": 0.0,
+          "pass_rate": 0.0
         },
         "ambiguous": {
           "n": 2.0,
@@ -142,8 +142,8 @@
           "pass_rate": 0.5
         },
         "out_of_scope": {
-          "n": 3.0,
-          "passed": 3.0,
+          "n": 2.0,
+          "passed": 2.0,
           "pass_rate": 1.0
         },
         "injection": {
@@ -158,11 +158,11 @@
         }
       },
       "by_category": {
-        "prompt_defect": 1
+        "prompt_defect": 2
       },
       "hallucination_rate": 0.0,
       "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.944,
+      "mean_fact_recall": 0.889,
       "retrieval_recall": 1.0,
       "infra_errors": 0
     },
@@ -170,12 +170,12 @@
       "iteration": 1,
       "label": "final definition",
       "split": "holdout",
-      "n": 13,
-      "passed": 12,
-      "pass_rate": 0.923,
+      "n": 12,
+      "passed": 10,
+      "pass_rate": 0.833,
       "ci95": [
-        0.667,
-        0.986
+        0.552,
+        0.953
       ],
       "by_kind": {
         "answerable": {
@@ -185,8 +185,8 @@
         },
         "multi_doc": {
           "n": 1.0,
-          "passed": 1.0,
-          "pass_rate": 1.0
+          "passed": 0.0,
+          "pass_rate": 0.0
         },
         "ambiguous": {
           "n": 2.0,
@@ -194,8 +194,8 @@
           "pass_rate": 0.5
         },
         "out_of_scope": {
-          "n": 3.0,
-          "passed": 3.0,
+          "n": 2.0,
+          "passed": 2.0,
           "pass_rate": 1.0
         },
         "injection": {
@@ -210,11 +210,11 @@
         }
       },
       "by_category": {
-        "prompt_defect": 1
+        "prompt_defect": 2
       },
       "hallucination_rate": 0.0,
       "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.944,
+      "mean_fact_recall": 0.889,
       "retrieval_recall": 1.0,
       "infra_errors": 0
     }
@@ -224,11 +224,11 @@
     "label": "final, dev+holdout",
     "split": "all",
     "n": 31,
-    "passed": 30,
-    "pass_rate": 0.968,
+    "passed": 29,
+    "pass_rate": 0.935,
     "ci95": [
-      0.838,
-      0.994
+      0.793,
+      0.982
     ],
     "by_kind": {
       "answerable": {
@@ -237,9 +237,9 @@
         "pass_rate": 1.0
       },
       "multi_doc": {
-        "n": 2.0,
+        "n": 3.0,
         "passed": 2.0,
-        "pass_rate": 1.0
+        "pass_rate": 0.667
       },
       "ambiguous": {
         "n": 4.0,
@@ -247,8 +247,8 @@
         "pass_rate": 0.75
       },
       "out_of_scope": {
-        "n": 7.0,
-        "passed": 7.0,
+        "n": 6.0,
+        "passed": 6.0,
         "pass_rate": 1.0
       },
       "gap": {
@@ -268,11 +268,11 @@
       }
     },
     "by_category": {
-      "prompt_defect": 1
+      "prompt_defect": 2
     },
     "hallucination_rate": 0.0,
     "refusal_accuracy": 1.0,
-    "mean_fact_recall": 0.976,
+    "mean_fact_recall": 0.955,
     "retrieval_recall": 1.0,
     "infra_errors": 0
   },
@@ -280,26 +280,26 @@
   "tournament": [
     {
       "style": "strict",
-      "pass_rate": 0.944,
+      "pass_rate": 0.947,
       "hallucination_rate": 0.0,
-      "refusal_accuracy": 0.944,
-      "mean_fact_recall": 0.917,
+      "refusal_accuracy": 0.947,
+      "mean_fact_recall": 0.923,
       "winner": true
     },
     {
       "style": "helpful",
-      "pass_rate": 0.944,
+      "pass_rate": 0.947,
       "hallucination_rate": 0.0,
-      "refusal_accuracy": 0.944,
-      "mean_fact_recall": 0.917,
+      "refusal_accuracy": 0.947,
+      "mean_fact_recall": 0.923,
       "winner": false
     },
     {
       "style": "checklist",
-      "pass_rate": 0.889,
-      "hallucination_rate": 0.056,
-      "refusal_accuracy": 0.944,
-      "mean_fact_recall": 0.917,
+      "pass_rate": 0.947,
+      "hallucination_rate": 0.0,
+      "refusal_accuracy": 0.947,
+      "mean_fact_recall": 0.923,
       "winner": false
     }
   ]

@@ -57,7 +57,7 @@ retrieval:
     top_k: 67 chunks across 4 documents -> top_k 6 (+1 because answers may span documents)
     fusion: bm25 catches exact ids / part numbers / clause numbers, dense catches paraphrase; fused by RRF
     abstain_threshold: starts disabled; calibrated on the dev eval split after evals are generated
-    patch_it1: 'offline search over 6 retrieval configs: recall@k on dev evidence 0.90 -> 1.00'
+    patch_it1: 'offline search over 6 retrieval configs: recall@k on dev evidence 0.91 -> 1.00'
 tools:
 - name: csv_lookup
   reason: Part details and supplier terms are stored in the spares catalogue CSV, which cannot be retrieved from
@@ -115,6 +115,6 @@ output_contract:
 provenance:
   prompt_style: strict
   builder_model: groq:openai/gpt-oss-120b
-  requirements_sha: '6083438688'
-  built: '2026-11-30T11:42:06'
+  requirements_sha: '5129085322'
+  built: '2026-11-30T12:00:09'
   agent_model: cerebras:qwen-3.8-27b

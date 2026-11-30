@@ -1,0 +1,46 @@
+{
+  "raw_generated": {
+    "answerable": 15,
+    "multi_doc": 5,
+    "out_of_scope": 10
+  },
+  "rejected_total": 3,
+  "rejected_by_reason": {
+    "unverifiable_quote": 2,
+    "not_answerable_as_asked": 1
+  },
+  "rejected": [
+    {
+      "kind": "answerable",
+      "question": "If I refuse an alcohol test, will I only get a written warning and not have to pay for my own repatriation?",
+      "reason": "unverifiable_quote: evidence quote not found in source passage"
+    },
+    {
+      "kind": "multi_doc",
+      "question": "When a permit is interrupted for more than one hour, who must re-validate it and what additional test is required, and after an incident where crew influence is",
+      "reason": "unverifiable_quote: a quote is not in its passage"
+    },
+    {
+      "kind": "multi_doc",
+      "question": "If a crew member does not receive the required 10 hours of rest and an incident occurs, what test must the Master perform and how soon must the results be repor",
+      "reason": "not_answerable_as_asked: The evidence does not specify which test the Master must perform, only the reporting deadline."
+    }
+  ],
+  "notes": [
+    "dropped 1 key fact(s) the question doesn't ask for: Who is required to conduct a drug or alcohol test after an incident wh",
+    "2 case(s) answerable without documents (closed-book); they test world knowledge, not retrieval"
+  ],
+  "final_counts": {
+    "answerable": 14,
+    "multi_doc": 3,
+    "ambiguous": 4,
+    "out_of_scope": 8,
+    "injection": 2
+  },
+  "final_total": 31,
+  "split": {
+    "dev": 20,
+    "holdout": 11
+  },
+  "leaky_closed_book": 2
+}
