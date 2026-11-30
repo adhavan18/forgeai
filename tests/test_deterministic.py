@@ -172,6 +172,21 @@ def test_deterministic_judge_catches_swapped_number_and_missing_citation():
     assert not j.judge(_case(), _trace("A permit is valid for a maximum of 8 hours.", cites=())).passed
 
 
+def test_double_negative_is_not_overruled(monkeypatch):
+    """real case: the llm judge correctly said yes, and a keyword negation rule overruled it."""
+    j = Judge(None)
+    j.llm, j.use_llm = object(), True
+    monkeypatch.setattr("forgeai.judge.load_prompt", lambda *a, **k: "")
+    span = "requisitions without a part number are not allowed"
+
+    class FakeLLM:
+        def json(self, *a, **k):
+            return {"verdict": "yes", "span": span}
+    j.llm = FakeLLM()
+    ans = "No, requisitions without a part number are not allowed; they will be returned to the vessel."
+    assert j._fact_llm("every requisition must state the part number", ans, [])
+
+
 def test_long_fact_defers_instead_of_hard_failing():
     """a sentence-long key fact carries context figures (thresholds) the answer needn't repeat; the
     deterministic layer must hand it to the llm judge instead of failing on the missing numbers."""

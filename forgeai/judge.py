@@ -108,9 +108,9 @@ class Judge:
         if numbers(fact) and numbers(span) - numbers(fact) - {"1", "2", "3"}:
             notes.append(f"judge span for '{fact[:40]}' states different figures -> overruled")
             return False
-        if has_negation(span) and not has_negation(fact):
-            notes.append(f"judge span for '{fact[:40]}' is negated -> overruled")
-            return False
+        # no keyword-based negation overrule here: "requisitions WITHOUT a part number are NOT allowed" states
+        # "every requisition must have a part number", and a keyword rule overruled that correct yes. the llm
+        # verdict handles negation, and the mutation test measures how well it does (negated mutants) every run.
         return True
 
     def fact_found(self, fact: str, answer: str, notes: list[str]) -> bool:
