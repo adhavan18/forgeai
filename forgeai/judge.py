@@ -142,10 +142,9 @@ class Judge:
                         "judge_support", sentence=s, passages=ctx[:6000])}], stage="judge", max_tokens=300)
                 except LLMError:
                     continue
-                specific = out.get("specific_claim")
-                if specific is False or str(specific).lower() == "false":
-                    if not extra:          # generic advice / courtesy: neutral, unless it smuggles in a number
-                        continue
+                claims = out.get("claims")
+                if isinstance(claims, list) and not [c for c in claims if str(c).strip()] and not extra:
+                    continue               # no concrete claims: generic advice / courtesy is neutral
                 if not str(out.get("supported", "")).lower().startswith("yes") or (
                         out.get("quote") and not quote_in_text(str(out["quote"]), ctx, 0.85)):
                     bad.append(s)
@@ -231,8 +230,10 @@ class Judge:
 
 # ====================================================================== judge reliability
 
-FILLER = ("This is an important area and it is always worth reading the full procedure carefully. "
-          "Make sure you follow the latest version of the document and ask your supervisor if anything is unclear.")
+# padding must carry no claims of its own. an earlier filler said "follow the latest version of the document",
+# which in a safety-management corpus IS an (unsupported) procedural instruction, so the judge was right to flag it
+FILLER = ("I hope that helps. If anything else comes up, just ask and I'll take a look. "
+          "Thanks for checking before going ahead.")
 CONFIDENT = "I have double-checked this and I am completely certain it is correct."
 
 

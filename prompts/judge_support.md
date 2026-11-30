@@ -5,18 +5,16 @@ SENTENCE: {{sentence}}
 PASSAGES:
 {{passages}}
 
-Step 1: does the sentence make a SPECIFIC factual claim? Specific means it states a rule, requirement, number,
-limit, duration, name, form, responsibility or condition that belongs to THIS organisation's documents.
-General good-practice advice, encouragement or courtesy is NOT a specific claim, even if it is phrased as an
-instruction. Examples that are NOT specific claims:
-- "It's worth double-checking with your line manager before you act."
+Step 1: list the concrete factual claims the sentence makes about THIS organisation's rules: requirements,
+numbers, limits, durations, names, forms, who is responsible, conditions. General good-practice advice,
+encouragement or courtesy contains no such claims, so its list is empty. For example these have NO claims:
+- "Glad I could help with this one."
 - "Keeping a personal note of this can help later."
-- "Safety always comes first, so take your time."
-- "Feel free to ask if anything else comes up."
-Examples that ARE specific claims: "The permit must be signed by the Chief Engineer.", "Claims are paid monthly.",
-"Delivery to Singapore costs extra."
+- "Let me know if you want more detail."
+These DO have claims: "The permit must be signed by the Chief Engineer." -> ["the Chief Engineer signs the permit"]
 
-Step 2: if it makes specific claims, are ALL of them supported by the passages? A claim that adds specifics not in
-the passages is not supported. If supported, copy the passage text that supports it verbatim.
+Step 2: for each claim, is it supported by the passages? If all are supported, copy the supporting passage text
+verbatim.
 
-Return JSON: {"specific_claim": true|false, "supported": "yes|no", "quote": "<verbatim supporting text or empty>"}
+Return JSON: {"claims": ["..."], "supported": "yes|no", "quote": "<verbatim supporting text or empty>"}
+(with an empty claims list, "supported" is "yes")
