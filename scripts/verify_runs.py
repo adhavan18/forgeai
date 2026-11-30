@@ -99,6 +99,10 @@ def check(run: Path) -> list[str]:
         ok(p.exists() and hashlib.sha256(p.read_bytes()).hexdigest()[:12] == h, f"prompt {name} changed since this run")
     ok("prompt_hashes" in man, "manifest has no prompt hashes")
 
+    # ---- the agent definition is portable and reads cleanly
+    ok("\\" not in str(agent.get("knowledge_dir", "")), "knowledge_dir uses backslashes (won't load on linux/mac)")
+    ok(not re.search(r"[{}\[\]]|': '", agent.get("refusal_message", "")), "refusal message contains a raw data structure")
+
     # ---- tool discipline + gaps handled
     names = {t["name"] for t in agent.get("tools", [])}
     caps = req.get("capabilities", {})
