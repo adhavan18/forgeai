@@ -61,7 +61,9 @@ other commands:
 - `python -m forgeai compare --run runs/sms_assistant --agent baselines/sms_handwritten.yaml` scores any agent definition (for example one written by hand) on a run's eval set, case by case
 - `python -m forgeai models` shows which model each role is using
 
-models: anything with an openai compatible api works (groq, cerebras, openrouter, gemini, or ollama locally). each role (builder, agent, judge) is picked on its own, and you can pin one with `FORGE_<ROLE>_MODEL=provider:model`. on groq's free tier the defaults are gpt-oss-20b for the agent, gpt-oss-120b for the builder and qwen3.8-27b for the judge. the judge is a different model family from the agent on purpose. for fully offline use there's `scripts/setup_ollama_wsl.sh` (qwen2.5 3b as agent, llama3.2 3b as judge).
+models: anything with an openai compatible api works (groq, cerebras, gemini, openrouter, or ollama locally). each role (builder, agent, judge) gets a ranked chain of open-weight models across whichever providers have a key in `.env`, and moves to the next one when a free-tier daily quota runs out (the run's manifest and report say when that happened). you can pin a role with `FORGE_<ROLE>_MODEL=provider:model`.
+
+what the committed runs used: qwen-3.8-27b as the agent, gpt-oss-120b as the judge (a different model family from the agent, on purpose) and as the builder. honest note: the brief says "small" models. i started on gpt-oss-20b as the agent, then groq's free tier ran out of daily tokens partway through the demos, and the free-tier options left were these. the factory itself doesn't care. `scripts/setup_ollama_wsl.sh` sets up a fully offline 3b agent + 3b judge, which works but takes minutes per answer on a laptop cpu.
 
 ## hosting
 
