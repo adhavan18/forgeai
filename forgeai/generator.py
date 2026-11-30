@@ -132,7 +132,7 @@ def generate(req: Requirements, docs: list[Document], knowledge_dir: str, llm: L
     log(f"generator: glossary with {len(rcfg.query_expansion)} verified entries")
     esc = req.escalation_contact or "the responsible team"
     refusal = (f"Sorry, I can't answer that from the {req.agent_name} knowledge base. "
-               f"Please contact {esc} for help with this.")
+               + (f"For help, contact {esc}." if ";" in esc else f"Please contact {esc} for help with this."))
     defs = []
     for style in styles:
         sec = write_sections(req, llm, style)
