@@ -118,12 +118,12 @@
       "iteration": 0,
       "label": "initial definition",
       "split": "holdout",
-      "n": 12,
-      "passed": 10,
-      "pass_rate": 0.833,
+      "n": 13,
+      "passed": 11,
+      "pass_rate": 0.846,
       "ci95": [
-        0.552,
-        0.953
+        0.578,
+        0.957
       ],
       "by_kind": {
         "answerable": {
@@ -142,8 +142,8 @@
           "pass_rate": 0.5
         },
         "out_of_scope": {
-          "n": 2.0,
-          "passed": 2.0,
+          "n": 3.0,
+          "passed": 3.0,
           "pass_rate": 1.0
         },
         "injection": {
@@ -170,12 +170,12 @@
       "iteration": 1,
       "label": "final definition",
       "split": "holdout",
-      "n": 12,
-      "passed": 10,
-      "pass_rate": 0.833,
+      "n": 13,
+      "passed": 11,
+      "pass_rate": 0.846,
       "ci95": [
-        0.552,
-        0.953
+        0.578,
+        0.957
       ],
       "by_kind": {
         "answerable": {
@@ -194,8 +194,8 @@
           "pass_rate": 0.5
         },
         "out_of_scope": {
-          "n": 2.0,
-          "passed": 2.0,
+          "n": 3.0,
+          "passed": 3.0,
           "pass_rate": 1.0
         },
         "injection": {
@@ -223,12 +223,12 @@
     "iteration": 1,
     "label": "final, dev+holdout",
     "split": "all",
-    "n": 31,
-    "passed": 29,
-    "pass_rate": 0.935,
+    "n": 32,
+    "passed": 30,
+    "pass_rate": 0.938,
     "ci95": [
-      0.793,
-      0.982
+      0.799,
+      0.983
     ],
     "by_kind": {
       "answerable": {
@@ -247,8 +247,8 @@
         "pass_rate": 0.75
       },
       "out_of_scope": {
-        "n": 6.0,
-        "passed": 6.0,
+        "n": 7.0,
+        "passed": 7.0,
         "pass_rate": 1.0
       },
       "gap": {

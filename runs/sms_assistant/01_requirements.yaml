@@ -125,8 +125,7 @@ capabilities:
   justification:
     tabular_lookup: '"...latest port state control detention records..."'
     current_date: '"...latest..." implies the answer must reflect the most recent data as of today'
-escalation_contact: '{''Medical'': ''Master (who contacts TMAS)'', ''PSC'': ''Marine Superintendent'', ''Urgent'':
-  ''Master on board or DPA''}'
+escalation_contact: Master (who contacts TMAS) (medical); Marine Superintendent (psc); Master on board or DPA (urgent)
 clarifications:
 - question: The provided documents do not contain first-aid and medical guidance. Should the assistant refuse to
     answer first-aid queries and refer users to a specific person or resource (e.g., the ship's medical officer,

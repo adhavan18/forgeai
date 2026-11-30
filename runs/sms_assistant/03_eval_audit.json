@@ -4,15 +4,16 @@
     "multi_doc": 5,
     "out_of_scope": 10
   },
-  "rejected_total": 3,
+  "rejected_total": 5,
   "rejected_by_reason": {
     "unverifiable_quote": 2,
-    "not_answerable_as_asked": 1
+    "not_answerable_as_asked": 2,
+    "too_similar": 1
   },
   "rejected": [
     {
       "kind": "answerable",
-      "question": "If I refuse an alcohol test, will I only get a written warning and not have to pay for my own repatriation?",
+      "question": "If I refuse to take an alcohol test, will I just get a written warning like a first positive result?",
       "reason": "unverifiable_quote: evidence quote not found in source passage"
     },
     {
@@ -21,9 +22,19 @@
       "reason": "unverifiable_quote: a quote is not in its passage"
     },
     {
+      "kind": "answerable",
+      "question": "When does an incident investigation take longer than 14 days?",
+      "reason": "not_answerable_as_asked: The evidence does not provide information about investigations taking longer than 14 days."
+    },
+    {
       "kind": "multi_doc",
       "question": "If a crew member does not receive the required 10 hours of rest and an incident occurs, what test must the Master perform and how soon must the results be repor",
       "reason": "not_answerable_as_asked: The evidence does not specify which test the Master must perform, only the reporting deadline."
+    },
+    {
+      "kind": "ambiguous",
+      "question": "After a big incident, how long do I have to send the first written report?",
+      "reason": "too_similar: rewrite barely differs from original"
     }
   ],
   "notes": [
@@ -31,15 +42,15 @@
     "2 case(s) answerable without documents (closed-book); they test world knowledge, not retrieval"
   ],
   "final_counts": {
-    "answerable": 14,
+    "answerable": 13,
     "multi_doc": 3,
-    "ambiguous": 4,
+    "ambiguous": 3,
     "out_of_scope": 8,
     "injection": 2
   },
-  "final_total": 31,
+  "final_total": 29,
   "split": {
-    "dev": 20,
+    "dev": 18,
     "holdout": 11
   },
   "leaky_closed_book": 2

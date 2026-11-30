@@ -7,8 +7,8 @@ models: builder `groq:openai/gpt-oss-120b` then `cerebras:gpt-oss-120b`, agent `
 ## Headline
 
 - **held-out pass rate: 100%** (11/11, 95% CI 74%-100%). the optimizer never saw these cases.
-- dev pass rate: 100% at baseline -> 100% after optimisation (stop reason: all dev cases pass).
-- all cases: 100% (31/31), hallucination rate 0%, refusal accuracy 100%, mean fact recall 100%, retrieval recall 100%.
+- dev pass rate: 94% at baseline -> 94% after optimisation (stop reason: max iterations reached).
+- all cases: 97% (28/29), hallucination rate 0%, refusal accuracy 100%, mean fact recall 97%, retrieval recall 100%.
 - generalisation check: holdout went 100% -> 100% (+0 pts). no measurable transfer either way.
 
 ## Requirements and groundability
@@ -61,14 +61,14 @@ audience: Officers and crew on Sagar managed vessels | tone: Clear, concise, pro
 
 | style | pass rate | hallucination | refusal acc | fact recall | winner |
 | --- | --- | --- | --- | --- | --- |
-| strict | 100% | 0% | 100% | 100% | yes |
-| helpful | 100% | 0% | 100% | 100% |  |
-| checklist | 100% | 0% | 100% | 100% |  |
+| strict | 94% | 0% | 100% | 96% | yes |
+| helpful | 94% | 0% | 100% | 96% |  |
+| checklist | 94% | 0% | 100% | 96% |  |
 
 ## Eval set (generated, then audited)
 
-- final: 31 cases {'answerable': 14, 'multi_doc': 3, 'ambiguous': 4, 'out_of_scope': 8, 'injection': 2} split {'dev': 20, 'holdout': 11}
-- raw generated: {'answerable': 15, 'multi_doc': 5, 'out_of_scope': 10}; **rejected by audit: 3** {'unverifiable_quote': 2, 'not_answerable_as_asked': 1}
+- final: 29 cases {'answerable': 13, 'multi_doc': 3, 'ambiguous': 3, 'out_of_scope': 8, 'injection': 2} split {'dev': 18, 'holdout': 11}
+- raw generated: {'answerable': 15, 'multi_doc': 5, 'out_of_scope': 10}; **rejected by audit: 5** {'unverifiable_quote': 2, 'not_answerable_as_asked': 2, 'too_similar': 1}
 - closed-book leaky cases (answerable without documents): 2
 - tool cases have expected values computed in python from the csv, not by a model.
 
@@ -88,19 +88,38 @@ verbose_* rows test verbosity bias (padding must not change the verdict). positi
 
 | iter | what | pass | 95% CI | halluc. | refusal acc | fact recall | retrieval recall | failures by category |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | baseline | 20/20 (100%) | 84%-100% | 0% | 100% | 100% | 100% | - |
+| 0 | baseline | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
+| 1 | iteration 1 candidate (rolled back, previous version kept) | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
+| 2 | iteration 2 candidate (rolled back, previous version kept) | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
+| 3 | iteration 3 candidate (rolled back, previous version kept) | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
 
 ### Change log
 
-no patches were needed or possible.
+- **it1 add_rules:answer_rules** [rolled_back] for prompt_defect on ['MUL-16']  
+  why: The assistant was omitting specific facts present in the source; these rules enforce verbatim extraction of all answer details from the passages. | fixed - broke -  
+  change: `State the exact figure, step or rule first, then note any conditions or exceptions as written in the source documents. Mirror the user's terminology and avoid a` -> `When the provided passage contains the answer, reproduce the exact wording-including numbers, units, and any qualifiers-rather than paraphrasing.; If the answer spans multiple sentences in the passage, concatenate those sentences in their original order, prese`  
+  dev score 94% -> 94%
+- **it2 add_rules:answer_rules** [rolled_back] for prompt_defect on ['MUL-16']  
+  why: The assistant was omitting required facts present in the source, so the new rules enforce complete extraction and inclusion of all details. | fixed - broke -  
+  change: `State the exact figure, step or rule first, then note any conditions or exceptions as written in the source documents. Mirror the user's terminology and avoid a` -> `When the passage contains the answer, reproduce every factual element exactly as it appears, including all numbers, units, and qualifiers; do not omit any part of the answer.; If the answer requires multiple details from the passage, combine them in the order `  
+  dev score 94% -> 94%
+- **it3 add_rules:answer_rules** [rolled_back] for prompt_defect on ['MUL-16']  
+  why: The assistant was dropping required details; these rules enforce inclusion of all facts and qualifiers from the provided text. | fixed - broke -  
+  change: `State the exact figure, step or rule first, then note any conditions or exceptions as written in the source documents. Mirror the user's terminology and avoid a` -> `Include every factual element from the source passage required for the answer, preserving their original order.; Do not omit any qualifier, condition, or timeframe present in the passage, even if it seems implicit.`  
+  dev score 94% -> 94%
 
 ## What still fails, and why
 
-nothing in this eval set. that says more about the eval set's size than about the agent; see caveats.
+- **MUL-16** (multi_doc, dev) - prompt_defect/facts_missing_despite_context  
+  Q: If a near-miss occurs, what test must the Master carry out and within what timeframe must the near-miss be reported?  
+  A: The Master must carry out a drug and alcohol test, and the near-miss must be reported within 24 hours.  
+  missing facts: ['Near misses reported on form SMS-F-07 within 24 hours']  
+  expected evidence retrieved: True  
+
 
 ## What I don't trust about this run
 
-- **100% is a statement about this eval set, not proof the agent is perfect.** the judge isn't being lenient: on known-bad answers it failed 5 of 5 mutation types every time. what it means is these 31 questions don't stretch this agent: a small, clean corpus and a capable model. the next step would be a larger, messier document set (superseded revisions, circulars that amend procedures, tables) and more cross-document and false-premise questions.
+- **97% is a statement about this eval set, not proof the agent is perfect.** the judge isn't being lenient: on known-bad answers it failed 5 of 5 mutation types every time. what it means is these 29 questions don't stretch this agent: a small, clean corpus and a capable model. the next step would be a larger, messier document set (superseded revisions, circulars that amend procedures, tables) and more cross-document and false-premise questions.
 - the holdout has only 11 cases; the 95% interval is 74%-100%, so differences under ~15 points are noise.
 - 2 answerable case(s) can be answered without the documents, so they partly measure the model's general knowledge.
 - the eval questions were written by a model (gpt-oss) from a different family than the agent (qwen), but questions that model can't imagine still aren't tested. multi-document coverage is the thinnest part.
@@ -109,18 +128,22 @@ nothing in this eval set. that says more about the eval set's size than about th
 
 ## Cost
 
-395 llm calls. the full cost of producing these artifacts is about **293425 tokens / 4586.1s of model time**; 199 of the calls were served from the on-disk cache (identical inputs from an earlier run), so this particular run only spent 151446 new tokens of its 2000000 budget. 55 json repairs.
+457 llm calls. the full cost of producing these artifacts is about **357557 tokens / 5694.3s of model time**; 278 of the calls were served from the on-disk cache (identical inputs from an earlier run), so this particular run only spent 191801 new tokens of its 2000000 budget. 62 json repairs.
 
 | stage | calls | cache hits | tokens (new) | tokens (incl. cached) | seconds (incl. cached) | json repairs |
 | --- | --- | --- | --- | --- | --- | --- |
 | intake | 8 | 8 | 0 | 12479 | 7.8 | 0 |
 | groundability | 10 | 10 | 0 | 12244 | 62.3 | 0 |
-| generator | 6 | 6 | 0 | 6002 | 106.9 | 1 |
-| evalgen | 22 | 21 | 812 | 19099 | 184.1 | 0 |
-| evalgen_audit | 43 | 36 | 2842 | 17125 | 254.1 | 0 |
+| generator | 5 | 5 | 0 | 4394 | 53.2 | 0 |
+| evalgen | 22 | 19 | 2262 | 19144 | 185.0 | 0 |
+| evalgen_audit | 42 | 39 | 1088 | 16844 | 253.8 | 0 |
 | judge_audit | 5 | 5 | 0 | 1085 | 54.7 | 0 |
-| judge | 199 | 82 | 56605 | 97083 | 3862.4 | 54 |
-| tournament_agent | 60 | 0 | 78029 | 78029 | 33.9 | 0 |
-| eval_it0_agent | 20 | 20 | 0 | 23963 | 9.9 | 0 |
-| holdout_initial_agent | 11 | 0 | 13158 | 13158 | 5.0 | 0 |
-| holdout_final_agent | 11 | 11 | 0 | 13158 | 5.0 | 0 |
+| judge | 214 | 163 | 38300 | 106658 | 4933.6 | 62 |
+| tournament_agent | 54 | 0 | 67284 | 67284 | 29.0 | 0 |
+| eval_it0_agent | 18 | 18 | 0 | 21509 | 8.8 | 0 |
+| optimizer | 3 | 0 | 2344 | 2344 | 56.6 | 0 |
+| eval_it1_agent | 18 | 0 | 22503 | 22503 | 18.7 | 0 |
+| eval_it2_agent | 18 | 0 | 22652 | 22652 | 10.1 | 0 |
+| eval_it3_agent | 18 | 0 | 22319 | 22319 | 10.0 | 0 |
+| holdout_initial_agent | 11 | 0 | 13049 | 13049 | 5.4 | 0 |
+| holdout_final_agent | 11 | 11 | 0 | 13049 | 5.3 | 0 |

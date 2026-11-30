@@ -78,7 +78,7 @@ rejected_tools:
 strict_grounding: false
 refusal_message: Sorry, I can't answer that from the SpareProcureBot knowledge base. Please contact Procurement
   Manager or Head of Purchasing; Purchasing Team Lead for help with this.
-knowledge_dir: ..\..\data\demos\procurement_assistant\docs
+knowledge_dir: ../../data/demos/procurement_assistant/docs
 output_contract:
   type: object
   required:

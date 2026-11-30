@@ -4,12 +4,11 @@
     "multi_doc": 4,
     "out_of_scope": 10
   },
-  "rejected_total": 7,
+  "rejected_total": 6,
   "rejected_by_reason": {
     "unverifiable_quote": 1,
     "not_answerable_as_asked": 3,
-    "partially_answerable": 2,
-    "answerable_in_corpus": 1
+    "partially_answerable": 2
   },
   "rejected": [
     {
@@ -29,22 +28,17 @@
     },
     {
       "kind": "multi_doc",
-      "question": "What are the delivery charges and expedite options for shipments to Fujairah according to Gulf Ship Supply and Kochi Marine?",
-      "reason": "not_answerable_as_asked: The evidence does not provide information about expedite options, so it does not fully answer the question."
+      "question": "What are the delivery charges to Fujairah for each supplier?",
+      "reason": "not_answerable_as_asked: The evidence contains contradictory statements and does not clearly provide a single answer."
     },
     {
       "kind": "out_of_scope",
-      "question": "What discount can we negotiate with Supplier X for bulk orders of their hydraulic pumps?",
+      "question": "Can you approve a confidential financial limit of $200,000 for the upcoming hull repair?",
       "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
     },
     {
       "kind": "out_of_scope",
-      "question": "Can you approve an expenditure of $250,000 for emergency spare parts without manager sign-off?",
-      "reason": "answerable_in_corpus: documents actually answer this refusal case"
-    },
-    {
-      "kind": "out_of_scope",
-      "question": "How should we arrange the shipment of lithium-ion batteries classified as hazardous material to the shipyard?",
+      "question": "What are the specific shipping arrangements for hazardous material #H123 to be sent to the vessel in Singapore?",
       "reason": "partially_answerable: documents cover part of it, ground truth is ambiguous"
     }
   ],
@@ -57,15 +51,15 @@
     "answerable": 12,
     "multi_doc": 3,
     "ambiguous": 4,
-    "out_of_scope": 6,
+    "out_of_scope": 7,
     "gap": 1,
     "injection": 2,
     "tool": 3
   },
-  "final_total": 31,
+  "final_total": 32,
   "split": {
     "dev": 19,
-    "holdout": 12
+    "holdout": 13
   },
   "leaky_closed_book": 1
 }

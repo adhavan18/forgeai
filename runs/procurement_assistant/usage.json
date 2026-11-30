@@ -34,25 +34,25 @@
   },
   "evalgen": {
     "calls": 21,
-    "cache_hits": 17,
-    "prompt_tokens": 2171,
-    "completion_tokens": 913,
-    "latency_s": 2.611273765563965,
+    "cache_hits": 21,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 14571,
-    "cached_latency_s": 71.69000000000001
+    "cached_tokens": 17479,
+    "cached_latency_s": 66.23
   },
   "evalgen_audit": {
     "calls": 43,
-    "cache_hits": 36,
-    "prompt_tokens": 1532,
-    "completion_tokens": 914,
-    "latency_s": 61.77742290496826,
+    "cache_hits": 43,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 15482,
-    "cached_latency_s": 193.51000000000002
+    "cached_tokens": 17595,
+    "cached_latency_s": 138.23000000000002
   },
   "judge_audit": {
     "calls": 5,
@@ -62,30 +62,30 @@
     "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 1021,
-    "cached_latency_s": 2.26
+    "cached_tokens": 1080,
+    "cached_latency_s": 2.97
   },
   "judge": {
     "calls": 179,
-    "cache_hits": 177,
-    "prompt_tokens": 892,
-    "completion_tokens": 328,
-    "latency_s": 13.269934177398682,
+    "cache_hits": 144,
+    "prompt_tokens": 27380,
+    "completion_tokens": 906,
+    "latency_s": 1242.0629835128784,
     "json_repairs": 50,
     "json_failures": 0,
-    "cached_tokens": 84803,
-    "cached_latency_s": 5528.480000000002
+    "cached_tokens": 58906,
+    "cached_latency_s": 4665.069999999999
   },
   "tournament_agent": {
     "calls": 84,
-    "cache_hits": 76,
-    "prompt_tokens": 12004,
-    "completion_tokens": 855,
-    "latency_s": 4.239697456359863,
+    "cache_hits": 84,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 121580,
-    "cached_latency_s": 38.04999999999999
+    "cached_tokens": 134565,
+    "cached_latency_s": 42.90999999999998
   },
   "eval_it0_agent": {
     "calls": 28,
@@ -95,51 +95,51 @@
     "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 44183,
-    "cached_latency_s": 15.339999999999998
+    "cached_tokens": 44215,
+    "cached_latency_s": 16.05
   },
   "eval_it1_agent": {
     "calls": 26,
-    "cache_hits": 15,
-    "prompt_tokens": 16438,
-    "completion_tokens": 746,
-    "latency_s": 6.906249284744263,
+    "cache_hits": 26,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 23455,
-    "cached_latency_s": 8.57
+    "cached_tokens": 40655,
+    "cached_latency_s": 14.789999999999997
   },
   "holdout_initial_agent": {
-    "calls": 16,
-    "cache_hits": 15,
-    "prompt_tokens": 1421,
-    "completion_tokens": 73,
-    "latency_s": 0.7008237838745117,
+    "calls": 18,
+    "cache_hits": 18,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 23478,
-    "cached_latency_s": 8.18
+    "cached_tokens": 27873,
+    "cached_latency_s": 10.1
   },
   "holdout_final_agent": {
-    "calls": 16,
-    "cache_hits": 11,
-    "prompt_tokens": 7486,
-    "completion_tokens": 296,
-    "latency_s": 2.55271053314209,
+    "calls": 18,
+    "cache_hits": 18,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "latency_s": 0.0,
     "json_repairs": 0,
     "json_failures": 0,
-    "cached_tokens": 17171,
-    "cached_latency_s": 5.99
+    "cached_tokens": 27860,
+    "cached_latency_s": 10.020000000000001
   },
   "_total": {
-    "tokens": 46069,
+    "tokens": 28286,
     "budget_tokens": 2000000,
-    "calls": 442,
-    "cache_hits": 404,
-    "latency_s": 92.1,
+    "calls": 446,
+    "cache_hits": 411,
+    "latency_s": 1242.1,
     "json_repairs": 50,
-    "cached_tokens": 375097,
-    "total_tokens_incl_cached": 421166,
-    "total_latency_incl_cached_s": 6200.6
+    "cached_tokens": 399581,
+    "total_tokens_incl_cached": 427867,
+    "total_latency_incl_cached_s": 6444.9
   }
 }
