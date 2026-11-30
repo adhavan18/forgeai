@@ -4,11 +4,11 @@
     "label": "factory",
     "split": "all",
     "n": 29,
-    "passed": 28,
-    "pass_rate": 0.966,
+    "passed": 29,
+    "pass_rate": 1.0,
     "ci95": [
-      0.828,
-      0.994
+      0.883,
+      1.0
     ],
     "by_kind": {
       "answerable": {
@@ -18,8 +18,8 @@
       },
       "multi_doc": {
         "n": 3.0,
-        "passed": 2.0,
-        "pass_rate": 0.667
+        "passed": 3.0,
+        "pass_rate": 1.0
       },
       "ambiguous": {
         "n": 3.0,
@@ -37,12 +37,10 @@
         "pass_rate": 1.0
       }
     },
-    "by_category": {
-      "prompt_defect": 1
-    },
+    "by_category": {},
     "hallucination_rate": 0.0,
     "refusal_accuracy": 1.0,
-    "mean_fact_recall": 0.974,
+    "mean_fact_recall": 1.0,
     "retrieval_recall": 1.0,
     "infra_errors": 0
   },
@@ -93,6 +91,8 @@
     "retrieval_recall": 1.0,
     "infra_errors": 0
   },
-  "factory_wins": [],
+  "factory_wins": [
+    "MUL-16"
+  ],
   "other_wins": []
 }

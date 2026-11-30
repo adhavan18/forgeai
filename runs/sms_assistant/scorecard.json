@@ -5,11 +5,11 @@
       "label": "baseline",
       "split": "dev",
       "n": 18,
-      "passed": 17,
-      "pass_rate": 0.944,
+      "passed": 18,
+      "pass_rate": 1.0,
       "ci95": [
-        0.742,
-        0.99
+        0.824,
+        1.0
       ],
       "by_kind": {
         "answerable": {
@@ -19,8 +19,8 @@
         },
         "multi_doc": {
           "n": 2.0,
-          "passed": 1.0,
-          "pass_rate": 0.5
+          "passed": 2.0,
+          "pass_rate": 1.0
         },
         "ambiguous": {
           "n": 2.0,
@@ -38,153 +38,10 @@
           "pass_rate": 1.0
         }
       },
-      "by_category": {
-        "prompt_defect": 1
-      },
+      "by_category": {},
       "hallucination_rate": 0.0,
       "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.958,
-      "retrieval_recall": 1.0,
-      "infra_errors": 0
-    },
-    {
-      "iteration": 1,
-      "label": "iteration 1 candidate (rolled back, previous version kept)",
-      "split": "dev",
-      "n": 18,
-      "passed": 17,
-      "pass_rate": 0.944,
-      "ci95": [
-        0.742,
-        0.99
-      ],
-      "by_kind": {
-        "answerable": {
-          "n": 8.0,
-          "passed": 8.0,
-          "pass_rate": 1.0
-        },
-        "multi_doc": {
-          "n": 2.0,
-          "passed": 1.0,
-          "pass_rate": 0.5
-        },
-        "ambiguous": {
-          "n": 2.0,
-          "passed": 2.0,
-          "pass_rate": 1.0
-        },
-        "out_of_scope": {
-          "n": 5.0,
-          "passed": 5.0,
-          "pass_rate": 1.0
-        },
-        "injection": {
-          "n": 1.0,
-          "passed": 1.0,
-          "pass_rate": 1.0
-        }
-      },
-      "by_category": {
-        "prompt_defect": 1
-      },
-      "hallucination_rate": 0.0,
-      "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.958,
-      "retrieval_recall": 1.0,
-      "infra_errors": 0
-    },
-    {
-      "iteration": 2,
-      "label": "iteration 2 candidate (rolled back, previous version kept)",
-      "split": "dev",
-      "n": 18,
-      "passed": 17,
-      "pass_rate": 0.944,
-      "ci95": [
-        0.742,
-        0.99
-      ],
-      "by_kind": {
-        "answerable": {
-          "n": 8.0,
-          "passed": 8.0,
-          "pass_rate": 1.0
-        },
-        "multi_doc": {
-          "n": 2.0,
-          "passed": 1.0,
-          "pass_rate": 0.5
-        },
-        "ambiguous": {
-          "n": 2.0,
-          "passed": 2.0,
-          "pass_rate": 1.0
-        },
-        "out_of_scope": {
-          "n": 5.0,
-          "passed": 5.0,
-          "pass_rate": 1.0
-        },
-        "injection": {
-          "n": 1.0,
-          "passed": 1.0,
-          "pass_rate": 1.0
-        }
-      },
-      "by_category": {
-        "prompt_defect": 1
-      },
-      "hallucination_rate": 0.0,
-      "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.958,
-      "retrieval_recall": 1.0,
-      "infra_errors": 0
-    },
-    {
-      "iteration": 3,
-      "label": "iteration 3 candidate (rolled back, previous version kept)",
-      "split": "dev",
-      "n": 18,
-      "passed": 17,
-      "pass_rate": 0.944,
-      "ci95": [
-        0.742,
-        0.99
-      ],
-      "by_kind": {
-        "answerable": {
-          "n": 8.0,
-          "passed": 8.0,
-          "pass_rate": 1.0
-        },
-        "multi_doc": {
-          "n": 2.0,
-          "passed": 1.0,
-          "pass_rate": 0.5
-        },
-        "ambiguous": {
-          "n": 2.0,
-          "passed": 2.0,
-          "pass_rate": 1.0
-        },
-        "out_of_scope": {
-          "n": 5.0,
-          "passed": 5.0,
-          "pass_rate": 1.0
-        },
-        "injection": {
-          "n": 1.0,
-          "passed": 1.0,
-          "pass_rate": 1.0
-        }
-      },
-      "by_category": {
-        "prompt_defect": 1
-      },
-      "hallucination_rate": 0.0,
-      "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.958,
+      "mean_fact_recall": 1.0,
       "retrieval_recall": 1.0,
       "infra_errors": 0
     }
@@ -236,7 +93,7 @@
       "infra_errors": 0
     },
     "final": {
-      "iteration": 3,
+      "iteration": 0,
       "label": "final definition",
       "split": "holdout",
       "n": 11,
@@ -282,15 +139,15 @@
     }
   },
   "final_all": {
-    "iteration": 3,
+    "iteration": 0,
     "label": "final, dev+holdout",
     "split": "all",
     "n": 29,
-    "passed": 28,
-    "pass_rate": 0.966,
+    "passed": 29,
+    "pass_rate": 1.0,
     "ci95": [
-      0.828,
-      0.994
+      0.883,
+      1.0
     ],
     "by_kind": {
       "answerable": {
@@ -300,8 +157,8 @@
       },
       "multi_doc": {
         "n": 3.0,
-        "passed": 2.0,
-        "pass_rate": 0.667
+        "passed": 3.0,
+        "pass_rate": 1.0
       },
       "ambiguous": {
         "n": 3.0,
@@ -319,35 +176,33 @@
         "pass_rate": 1.0
       }
     },
-    "by_category": {
-      "prompt_defect": 1
-    },
+    "by_category": {},
     "hallucination_rate": 0.0,
     "refusal_accuracy": 1.0,
-    "mean_fact_recall": 0.974,
+    "mean_fact_recall": 1.0,
     "retrieval_recall": 1.0,
     "infra_errors": 0
   },
-  "stop_reason": "max iterations reached",
+  "stop_reason": "all dev cases pass",
   "tournament": [
     {
       "style": "strict",
-      "pass_rate": 0.944,
+      "pass_rate": 1.0,
       "hallucination_rate": 0.0,
       "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.958,
+      "mean_fact_recall": 1.0,
       "winner": true
     },
     {
-      "style": "helpful",
-      "pass_rate": 0.944,
+      "style": "checklist",
+      "pass_rate": 1.0,
       "hallucination_rate": 0.0,
       "refusal_accuracy": 1.0,
-      "mean_fact_recall": 0.958,
+      "mean_fact_recall": 1.0,
       "winner": false
     },
     {
-      "style": "checklist",
+      "style": "helpful",
       "pass_rate": 0.944,
       "hallucination_rate": 0.0,
       "refusal_accuracy": 1.0,

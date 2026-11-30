@@ -7,8 +7,8 @@ models: builder `groq:openai/gpt-oss-120b` then `cerebras:gpt-oss-120b`, agent `
 ## Headline
 
 - **held-out pass rate: 100%** (11/11, 95% CI 74%-100%). the optimizer never saw these cases.
-- dev pass rate: 94% at baseline -> 94% after optimisation (stop reason: max iterations reached).
-- all cases: 97% (28/29), hallucination rate 0%, refusal accuracy 100%, mean fact recall 97%, retrieval recall 100%.
+- dev pass rate: 100% at baseline -> 100% after optimisation (stop reason: all dev cases pass).
+- all cases: 100% (29/29), hallucination rate 0%, refusal accuracy 100%, mean fact recall 100%, retrieval recall 100%.
 - generalisation check: holdout went 100% -> 100% (+0 pts). no measurable transfer either way.
 
 ## Requirements and groundability
@@ -61,9 +61,9 @@ audience: Officers and crew on Sagar managed vessels | tone: Clear, concise, pro
 
 | style | pass rate | hallucination | refusal acc | fact recall | winner |
 | --- | --- | --- | --- | --- | --- |
-| strict | 94% | 0% | 100% | 96% | yes |
+| strict | 100% | 0% | 100% | 100% | yes |
+| checklist | 100% | 0% | 100% | 100% |  |
 | helpful | 94% | 0% | 100% | 96% |  |
-| checklist | 94% | 0% | 100% | 96% |  |
 
 ## Eval set (generated, then audited)
 
@@ -88,38 +88,19 @@ verbose_* rows test verbosity bias (padding must not change the verdict). positi
 
 | iter | what | pass | 95% CI | halluc. | refusal acc | fact recall | retrieval recall | failures by category |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | baseline | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
-| 1 | iteration 1 candidate (rolled back, previous version kept) | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
-| 2 | iteration 2 candidate (rolled back, previous version kept) | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
-| 3 | iteration 3 candidate (rolled back, previous version kept) | 17/18 (94%) | 74%-99% | 0% | 100% | 96% | 100% | {'prompt_defect': 1} |
+| 0 | baseline | 18/18 (100%) | 82%-100% | 0% | 100% | 100% | 100% | - |
 
 ### Change log
 
-- **it1 add_rules:answer_rules** [rolled_back] for prompt_defect on ['MUL-16']  
-  why: The assistant was omitting specific facts present in the source; these rules enforce verbatim extraction of all answer details from the passages. | fixed - broke -  
-  change: `State the exact figure, step or rule first, then note any conditions or exceptions as written in the source documents. Mirror the user's terminology and avoid a` -> `When the provided passage contains the answer, reproduce the exact wording-including numbers, units, and any qualifiers-rather than paraphrasing.; If the answer spans multiple sentences in the passage, concatenate those sentences in their original order, prese`  
-  dev score 94% -> 94%
-- **it2 add_rules:answer_rules** [rolled_back] for prompt_defect on ['MUL-16']  
-  why: The assistant was omitting required facts present in the source, so the new rules enforce complete extraction and inclusion of all details. | fixed - broke -  
-  change: `State the exact figure, step or rule first, then note any conditions or exceptions as written in the source documents. Mirror the user's terminology and avoid a` -> `When the passage contains the answer, reproduce every factual element exactly as it appears, including all numbers, units, and qualifiers; do not omit any part of the answer.; If the answer requires multiple details from the passage, combine them in the order `  
-  dev score 94% -> 94%
-- **it3 add_rules:answer_rules** [rolled_back] for prompt_defect on ['MUL-16']  
-  why: The assistant was dropping required details; these rules enforce inclusion of all facts and qualifiers from the provided text. | fixed - broke -  
-  change: `State the exact figure, step or rule first, then note any conditions or exceptions as written in the source documents. Mirror the user's terminology and avoid a` -> `Include every factual element from the source passage required for the answer, preserving their original order.; Do not omit any qualifier, condition, or timeframe present in the passage, even if it seems implicit.`  
-  dev score 94% -> 94%
+no patches were needed or possible.
 
 ## What still fails, and why
 
-- **MUL-16** (multi_doc, dev) - prompt_defect/facts_missing_despite_context  
-  Q: If a near-miss occurs, what test must the Master carry out and within what timeframe must the near-miss be reported?  
-  A: The Master must carry out a drug and alcohol test, and the near-miss must be reported within 24 hours.  
-  missing facts: ['Near misses reported on form SMS-F-07 within 24 hours']  
-  expected evidence retrieved: True  
-
+nothing in this eval set. that says more about the eval set's size than about the agent; see caveats.
 
 ## What I don't trust about this run
 
-- **97% is a statement about this eval set, not proof the agent is perfect.** the judge isn't being lenient: on known-bad answers it failed 5 of 5 mutation types every time. what it means is these 29 questions don't stretch this agent: a small, clean corpus and a capable model. the next step would be a larger, messier document set (superseded revisions, circulars that amend procedures, tables) and more cross-document and false-premise questions.
+- **100% is a statement about this eval set, not proof the agent is perfect.** the judge isn't being lenient: on known-bad answers it failed 5 of 5 mutation types every time. what it means is these 29 questions don't stretch this agent: a small, clean corpus and a capable model. the next step would be a larger, messier document set (superseded revisions, circulars that amend procedures, tables) and more cross-document and false-premise questions.
 - the holdout has only 11 cases; the 95% interval is 74%-100%, so differences under ~15 points are noise.
 - 2 answerable case(s) can be answered without the documents, so they partly measure the model's general knowledge.
 - the eval questions were written by a model (gpt-oss) from a different family than the agent (qwen), but questions that model can't imagine still aren't tested. multi-document coverage is the thinnest part.
@@ -128,22 +109,18 @@ verbose_* rows test verbosity bias (padding must not change the verdict). positi
 
 ## Cost
 
-457 llm calls. the full cost of producing these artifacts is about **357557 tokens / 5694.3s of model time**; 278 of the calls were served from the on-disk cache (identical inputs from an earlier run), so this particular run only spent 191801 new tokens of its 2000000 budget. 62 json repairs.
+377 llm calls. the full cost of producing these artifacts is about **274297 tokens / 5777.2s of model time**; 309 of the calls were served from the on-disk cache (identical inputs from an earlier run), so this particular run only spent 81686 new tokens of its 2000000 budget. 51 json repairs.
 
 | stage | calls | cache hits | tokens (new) | tokens (incl. cached) | seconds (incl. cached) | json repairs |
 | --- | --- | --- | --- | --- | --- | --- |
 | intake | 8 | 8 | 0 | 12479 | 7.8 | 0 |
 | groundability | 10 | 10 | 0 | 12244 | 62.3 | 0 |
-| generator | 5 | 5 | 0 | 4394 | 53.2 | 0 |
-| evalgen | 22 | 19 | 2262 | 19144 | 185.0 | 0 |
-| evalgen_audit | 42 | 39 | 1088 | 16844 | 253.8 | 0 |
+| generator | 5 | 4 | 948 | 4329 | 53.1 | 0 |
+| evalgen | 22 | 22 | 0 | 19144 | 185.0 | 0 |
+| evalgen_audit | 42 | 42 | 0 | 16844 | 253.8 | 0 |
 | judge_audit | 5 | 5 | 0 | 1085 | 54.7 | 0 |
-| judge | 214 | 163 | 38300 | 106658 | 4933.6 | 62 |
-| tournament_agent | 54 | 0 | 67284 | 67284 | 29.0 | 0 |
-| eval_it0_agent | 18 | 18 | 0 | 21509 | 8.8 | 0 |
-| optimizer | 3 | 0 | 2344 | 2344 | 56.6 | 0 |
-| eval_it1_agent | 18 | 0 | 22503 | 22503 | 18.7 | 0 |
-| eval_it2_agent | 18 | 0 | 22652 | 22652 | 10.1 | 0 |
-| eval_it3_agent | 18 | 0 | 22319 | 22319 | 10.0 | 0 |
-| holdout_initial_agent | 11 | 0 | 13049 | 13049 | 5.4 | 0 |
-| holdout_final_agent | 11 | 11 | 0 | 13049 | 5.3 | 0 |
+| judge | 191 | 189 | 1180 | 93962 | 5114.2 | 51 |
+| tournament_agent | 54 | 0 | 66511 | 66511 | 26.1 | 0 |
+| eval_it0_agent | 18 | 18 | 0 | 21605 | 9.2 | 0 |
+| holdout_initial_agent | 11 | 0 | 13047 | 13047 | 5.5 | 0 |
+| holdout_final_agent | 11 | 11 | 0 | 13047 | 5.5 | 0 |

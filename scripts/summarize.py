@@ -66,6 +66,9 @@ def main() -> None:
             L.append(f"## regression run ({run.name})\n")
             L += [l for l in first[:8] if l.strip()]
             L.append(f"\nfull list in `{run.name}/REGRESSION.md`.\n")
+    review = ROOT / "data" / "results_review.md"     # hand-written read of every remaining failure
+    if review.exists():
+        L.append(review.read_text(encoding="utf-8"))
     (ROOT / "RESULTS.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("wrote RESULTS.md")
 

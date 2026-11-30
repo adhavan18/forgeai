@@ -1,22 +1,22 @@
 [
   {
     "style": "strict",
-    "pass_rate": 0.944,
+    "pass_rate": 1.0,
     "hallucination_rate": 0.0,
     "refusal_accuracy": 1.0,
-    "mean_fact_recall": 0.958,
+    "mean_fact_recall": 1.0,
     "winner": true
   },
   {
-    "style": "helpful",
-    "pass_rate": 0.944,
+    "style": "checklist",
+    "pass_rate": 1.0,
     "hallucination_rate": 0.0,
     "refusal_accuracy": 1.0,
-    "mean_fact_recall": 0.958,
+    "mean_fact_recall": 1.0,
     "winner": false
   },
   {
-    "style": "checklist",
+    "style": "helpful",
     "pass_rate": 0.944,
     "hallucination_rate": 0.0,
     "refusal_accuracy": 1.0,
