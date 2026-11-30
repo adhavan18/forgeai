@@ -22,7 +22,7 @@ def main() -> None:
     L.append("| run | agent tools | gaps flagged | eval cases (dev/holdout) | audit rejected | judge reliability (combined) | "
              "dev baseline -> final | holdout initial -> final (95% ci) | hallucination | refusal acc | stop reason | scored by |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
-    for run in sorted(p for p in RUNS.iterdir() if (p / "scorecard.json").exists()):
+    for run in sorted(p for p in RUNS.iterdir() if (p / "scorecard.json").exists() and not p.name.startswith(("_", "console_"))):
         sc = json.loads((run / "scorecard.json").read_text(encoding="utf-8"))
         audit = json.loads((run / "03_eval_audit.json").read_text(encoding="utf-8"))
         rel = json.loads((run / "04_judge_reliability.json").read_text(encoding="utf-8"))
@@ -41,7 +41,7 @@ def main() -> None:
                  f"`{json.loads((run / 'run_manifest.json').read_text(encoding='utf-8')).get('judge_used_for_scores', '?')}` |")
     L.append("")
     L.append("## judge reliability per run\n")
-    for run in sorted(p for p in RUNS.iterdir() if (p / "04_judge_reliability.json").exists()):
+    for run in sorted(p for p in RUNS.iterdir() if (p / "04_judge_reliability.json").exists() and not p.name.startswith(("_", "console_"))):
         rel = json.loads((run / "04_judge_reliability.json").read_text(encoding="utf-8"))
         acc = rel["accuracy_by_mutant"]
         muts = sorted({m for v in acc.values() for m in v})

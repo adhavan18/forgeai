@@ -19,6 +19,21 @@ what you get back from one run:
 
 two complete demo runs are in `runs/`, and `python -m forgeai chat runs/<run>/agent.yaml` talks to either assistant.
 
+## results
+
+four complete runs are committed in `runs/`, and every number below is checked against the raw per-case data by `scripts/verify_runs.py` (evidence quotes re-found in the documents, every rate recomputed, one judge per run). full table in [RESULTS.md](RESULTS.md).
+
+| run | tools it chose | held-out pass (95% ci) | all cases | hallucination | refusal accuracy | what the optimizer did |
+|---|---|---|---|---|---|---|
+| sms safety assistant | none | 100% (74-100%) | 100% | 0% | 100% | nothing to fix on dev |
+| spares procurement | csv lookup, calculator, date | 85% (58-96%) | 94% | 0% | 100% | fixed a retrieval miss by searching retrieval configs offline, kept it (fixed 1, broke 0) |
+| rehearsal: hr policy (the assignment's own example) | none | 100% (68-100%) | 100% | 0% | 100% | nothing to fix on dev |
+| rehearsal: heavy weather + live forecast | weather | 100% (65-100%) | 95% | 0% | 100% | live-forecast tests caught invented figures; it switched on the grounding firewall (dev 86% → 93%), then took hallucinations to 0% |
+
+how to read it: the intervals are wide because the held-out sets are small (7 to 13 questions). a 100% is a statement about these test sets, not proof the agents are perfect, and each report says so. i read every remaining failure by hand: of four, one is a real agent miss (a false-premise question in the weather run) and two are borderline calls where the grader was stricter than the question. that review is at the bottom of [RESULTS.md](RESULTS.md).
+
+also committed: the factory-built sms agent vs one i wrote by hand ([COMPARISON.md](runs/sms_assistant/COMPARISON.md), effectively tied), and a regression run against revised sms documents ([REGRESSION.md](runs/sms_assistant_regression/REGRESSION.md)): all 6 newly failing tests were traced to changed or withdrawn passages, 0 real regressions.
+
 ## how it works
 
 ```
