@@ -91,7 +91,10 @@ def contact_text(v) -> str:
     """models sometimes return escalation contacts as a mapping ({"medical": "the Master", ...}). turn it into text
     a user can read; a python repr once ended up inside an agent's refusal message."""
     if isinstance(v, dict):
-        return "; ".join(f"{str(w).strip()} ({str(k).strip().lower()})" for k, w in v.items() if str(w).strip())
+        def topic(k):
+            k = str(k).strip()
+            return k if k.isupper() else k.lower()     # keep acronyms like PSC, lowercase ordinary words
+        return "; ".join(f"{str(w).strip()} for {topic(k)} questions" for k, w in v.items() if str(w).strip())
     if isinstance(v, list):
         return "; ".join(str(x).strip() for x in v if str(x).strip())
     return str(v or "").strip()

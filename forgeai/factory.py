@@ -234,8 +234,24 @@ def run_regression(old_run: Path, new_docs: Path, out: Path, today: Optional[dt.
     # split the breaks: if a case's evidence no longer exists in the new documents, the TEST is out of date (the
     # documents changed or the source was removed). if the evidence is still there, the AGENT regressed.
     new_corpus = "\n".join(d.text for d in docs)
-    stale = [(c, tr, r) for c, tr, r in broke if c.evidence_quotes and
-             not all(quote_in_text(q, new_corpus, 0.85) for q in c.evidence_quotes)]
+    # trace each expected fact back to the sentence(s) it came from in the OLD documents; if any of those sentences
+    # is gone from the new documents, the test is out of date (checking only the evidence quote missed a changed
+    # "8 hours" that sat in a neighbouring sentence)
+    from .runtime import load_definition as _ld
+    from .textutil import fact_in_text as _fit, sentences as _sents
+    old_def = _ld(old_run / "agent.yaml")
+    old_kdir = (old_run / str(old_def.knowledge_dir).replace("\\", "/")).resolve()
+    old_sentences = [s for d in load_folder(old_kdir) for s in _sents(d.text)]
+
+    def is_stale(c) -> bool:
+        if any(not quote_in_text(q, new_corpus, 0.85) for q in c.evidence_quotes):
+            return True
+        for f in c.key_facts:
+            src = [s for s in old_sentences if _fit(f, s)[0]]
+            if src and not any(quote_in_text(s, new_corpus, 0.9) for s in src):
+                return True
+        return False
+    stale = [(c, tr, r) for c, tr, r in broke if is_stale(c)]
     real = [b for b in broke if b not in stale]
     L = [f"# Regression report: {req.agent_name}\n",
          f"old run: `{old_run.as_posix()}`; new documents: `{new_docs.as_posix()}`\n",
@@ -254,8 +270,9 @@ def run_regression(old_run: Path, new_docs: Path, out: Path, today: Optional[dt.
         L.append("none.")
     L.append(f"\n## Out of date: the source changed ({len(stale)})")
     for c, tr, r in stale:
-        gone = [q for q in c.evidence_quotes if not quote_in_text(q, new_corpus, 0.85)]
-        L.append(f"- **{c.id}** {c.question}  \n  old evidence no longer in the documents: \"{gone[0][:160]}\"  \n"
+        gone = [q for q in c.evidence_quotes if not quote_in_text(q, new_corpus, 0.85)] or [
+            s for f in c.key_facts for s in old_sentences if _fit(f, s)[0] and not quote_in_text(s, new_corpus, 0.9)]
+        L.append(f"- **{c.id}** {c.question}  \n  old source sentence no longer in the documents: \"{gone[0][:160] if gone else '?'}\"  \n"
                  f"  agent now says: {tr.answer[:200]}")
     L.append(f"\n## Newly passing ({len(fixed)})")
     L += [f"- {c.id} {c.question}" for c, _, _ in fixed] or ["none."]

@@ -172,7 +172,7 @@ function secPipeline() {
   return `<section class="section reveal" id="s-pipeline" style="border-top:0;padding-top:24px">${sh(1, "Pipeline", `Eight stages, run unattended. ${num(u.calls)} model calls and ${num(u.total_tokens_incl_cached)} tokens in total, every one cached and reproducible.`)}${pipe(stageInfo(S.d))}</section>`;
 }
 function secRequirements() {
-  const r = S.d.requirements;
+  const d = S.d, r = d.requirements;
   const qa = (r.clarifications || []).map((c) => `<div class="mini"><div>${esc(c.question)}</div><div class="a"><span class="tag ${c.source === "assumed" ? "" : "ember"}">${c.source === "answers_file" ? "notes" : esc(c.source)}</span><span>${esc(c.answer)}</span></div></div>`).join("");
   return `<section class="section reveal" id="s-requirements">${sh(2, "Requirements", "What the brief asks for, checked against the documents. A topic only counts as covered if the model can quote the passage word for word, and the quote is verified in code.")}
     ${(r.gaps || []).length ? `<div class="note"><div class="h">${r.gaps.length} request${r.gaps.length > 1 ? "s" : ""} the documents can't support</div>${r.gaps.map((g) => `<p>${esc(g)}</p>`).join("")}<p class="i3">Moved to must-refuse, so the agent refers people on instead of improvising.</p></div>` : ""}
@@ -180,6 +180,9 @@ function secRequirements() {
       <div><div class="tt">${esc(t.topic)}</div><div class="dd">${esc(t.description)}</div>
       ${(t.evidence || []).slice(0, 1).map((e) => `<blockquote class="q">“${esc(e.quote)}”<span class="src">${esc(e.chunk_id)} · verified verbatim</span></blockquote>`).join("")}</div>
       <div style="justify-self:end">${status(t.status)}</div></div>`).join("")}</div>
+    ${(d.intake?.pre_check || []).length ? `<div class="precheck" style="margin-top:36px"><div class="ch">Intake pre-check, before any question was asked</div>
+      ${(d.intake.pre_check).map((t) => `<div class="mini" style="display:flex;gap:12px;align-items:baseline"><span style="flex:1">${esc(t.topic)}</span>${status(t.status)}</div>`).join("")}
+      <p class="i3" style="font-size:13px;margin-top:10px">Topics the documents can't fully support are put to the requester as questions (below), so they can be refused or given a source.</p></div>` : ""}
     <div class="cols">
       <div><div class="ch">Must refuse</div>${(r.must_refuse || []).map((t) => `<div class="mini"><div style="display:flex;gap:10px"><span class="mono i3">${esc(t.id)}</span><span>${esc(t.topic)}</span>${t.status === "unsupported" ? `<span class="tag ember" style="margin-left:auto">gap</span>` : ""}</div></div>`).join("")}</div>
       <div><div class="ch">The intake interview</div>${qa || `<div class="mini i3">No questions asked.</div>`}</div>

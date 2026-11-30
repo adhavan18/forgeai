@@ -133,7 +133,7 @@ def test_escalation_contact_never_a_python_repr():
     from forgeai.intake import contact_text
     out = contact_text({"Medical": "the Master (who contacts TMAS)", "PSC": "Marine Superintendent"})
     assert "{" not in out and "'" not in out
-    assert out == "the Master (who contacts TMAS) (medical); Marine Superintendent (psc)"
+    assert out == "the Master (who contacts TMAS) for medical questions; Marine Superintendent for PSC questions"
     assert contact_text(["Master", "DPA"]) == "Master; DPA" and contact_text("the DPA") == "the DPA"
 
 
