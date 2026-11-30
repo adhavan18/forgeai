@@ -290,7 +290,7 @@ class LLM:
         key_src = json.dumps(parts, sort_keys=True)
         key = hashlib.sha256(key_src.encode()).hexdigest()
         hit = CACHE.get(key)
-        if hit is not None:
+        if hit is not None and hit.get("text"):
             with USAGE._lock:
                 st.calls += 1
                 st.cache_hits += 1
@@ -338,7 +338,9 @@ class LLM:
             st.prompt_tokens += pt
             st.completion_tokens += ct
             st.latency_s += dt
-        CACHE.put(key, {"text": text, "tokens": pt + ct, "latency": round(dt, 2)})
+        if text:
+            # an empty answer is a failure, not a result: caching it once replayed the same failure on every retry
+            CACHE.put(key, {"text": text, "tokens": pt + ct, "latency": round(dt, 2)})
         return text
 
     def _post(self, body: dict) -> dict:
