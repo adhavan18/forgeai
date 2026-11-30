@@ -113,7 +113,9 @@ def test_tool_backed_topic_is_not_a_gap(monkeypatch):
     from forgeai.schemas import Topic
     req = _req(Capabilities(arithmetic=True, tabular_lookup=True))
     req.must_answer = [Topic(id="R1", topic="order_total", description="calculate the total cost of an order"),
-                       Topic(id="R2", topic="live_stock_levels", description="show live stock at supplier warehouses")]
+                       # exact wording from a live run that a table-lookup rule wrongly marked tool-backed
+                       Topic(id="R2", topic="live_stock_levels", description="Indicate whether live stock information is "
+                             "available and, if not, state that the catalogue contains static data only.")]
 
     def fake_check(topics, docs, llm, log=print):
         for t in topics:

@@ -233,12 +233,15 @@ def groundability(req: Requirements, docs: list[Document], llm: LLM, log: Callab
     # a topic the documents can't state but an approved capability computes (order totals, arrival dates,
     # live weather) is tool-backed, not a gap. without this the guard told the procurement agent to refuse
     # the very totals its calculator exists for.
-    tool_of = {"arithmetic": "calculator", "current_date": "current_date", "live_weather": "weather", "tabular_lookup": "csv_lookup"}
+    # only COMPUTED capabilities count: table rows are already indexed as passages, so a topic the guard can't
+    # find in them can't come out of a table lookup either ("live stock levels" isn't a catalogue column).
+    tool_of = {"arithmetic": "calculator", "current_date": "current_date", "live_weather": "weather"}
     for t in req.must_answer:
         if t.status != "unsupported":
             continue
         text = f"{t.topic} {t.description}".replace("_", " ").lower()
-        hits = [flag for flag, pat in CAP_WORDS.items() if getattr(req.capabilities, flag) and re.search(pat, text)]
+        hits = [flag for flag, pat in CAP_WORDS.items()
+                if flag in tool_of and getattr(req.capabilities, flag) and re.search(pat, text)]
         if hits:
             t.status = "tool"
             t.note = f"not stated in the documents; answered with the {', '.join(tool_of[h] for h in hits)} tool"

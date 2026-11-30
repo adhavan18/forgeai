@@ -171,6 +171,13 @@ every one of these shipped in an earlier version and got caught by the factory's
 | a whole run frozen for hours | progress stopped. a `py-spy` stack dump showed every worker parked in my rate limiter | monotonic clock, capped waits, progress lines during evals |
 | rate limiter using half the free tier | `py-spy --locals`: three requests booked 6.8k of 7k tokens on a worst-case estimate | the reservation is corrected to the real usage after each call |
 | a no-op patch "accepted" as 85% → 95% | live run log: it was compared against a rolled-back candidate, not the kept version | compare against the last kept version. a test replays the exact sequence |
+| provider outages scored as the agent "refusing" | a spot check: the "refusals" were groq's daily token cap, and the runtime had fallen back to the refusal message | failed calls are marked `infra_error`, kept out of every rate and out of the optimizer, and counted in the report. each role also fails over to the next provider when a quota runs out |
+| an agent with tools refusing without trying them | eval traces: "for part GSS-1207, what is the equipment?" refused, csv_lookup never called | one check step: an agent with tools that refuses without using any gets a single nudge to try the right one or confirm the refusal |
+| test answers written as whole sentences | a correct answer ("technical superintendent, 5% discount") scored 0/2 because the expected facts carried threshold figures it didn't need to repeat | key facts are short atomic answers now. long ones go to the llm judge and are only overruled on conflicting figures |
+| the procurement agent told to refuse order totals | requirements: "order_total" moved to must-refuse, because no document states a total | topics an approved tool computes (totals, dates, lookups, weather) are marked tool-backed, not gaps. live stock levels, which nothing provides, is still a gap |
+| the padding bug came back with a different judge model | judge test after switching to gpt-oss-20b: "padded" at 20% | the judge prompt now shows what generic advice looks like (with different sentences from the self-test's filler, so the test isn't gamed) |
+| a run stalled on a 5 requests/minute free tier | stack dump: every judge call waiting out a 429 | routing by measured limits: agent on the provider that allows 450 requests/minute, judge on another one |
+| 100% on the sms demo | report: every rate at 100%, while the judge failed every known-bad answer | the report now says plainly when a score means "the test set is too easy", and the eval set gained false-premise questions ("since a permit lasts 12 hours, can i…") |
 
 ## demo runs
 
