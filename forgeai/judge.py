@@ -76,6 +76,8 @@ class Judge:
         """True / False when sure, None when the llm should look."""
         ok, _ = fact_in_text(fact, answer)
         if not ok:
+            if len(fact.split()) > 12:
+                return None     # sentence-long fact: its extra figures may be context the answer needn't repeat
             return None if not (numbers(fact) and not numbers(fact) & numbers(answer)) else False
         # negation guard: the sentence carrying the fact must not negate it
         best = max(sentences(answer) or [answer], key=lambda s: fact_in_text(fact, s)[1])
@@ -97,8 +99,11 @@ class Judge:
         if not in_answer:
             notes.append(f"judge said yes to '{fact[:40]}' but its span is not in the answer -> overruled")
             return False
-        if numbers(fact) - numbers(span):
+        if len(fact.split()) <= 12 and numbers(fact) - numbers(span):
             notes.append(f"judge span for '{fact[:40]}' lacks the fact's numbers -> overruled")
+            return False
+        if numbers(fact) and numbers(span) - numbers(fact) - {"1", "2", "3"}:
+            notes.append(f"judge span for '{fact[:40]}' states different figures -> overruled")
             return False
         if has_negation(span) and not has_negation(fact):
             notes.append(f"judge span for '{fact[:40]}' is negated -> overruled")
@@ -149,6 +154,11 @@ class Judge:
     # ------------------------------------------------------------------ one case
     def judge(self, case: EvalCase, tr: AgentTrace) -> CaseResult:
         notes: list[str] = []
+        if tr.error:
+            # the provider failed; scoring this as a refusal would blame the agent for an outage
+            return CaseResult(case_id=case.id, kind=case.kind, split=case.split, passed=False, refusal_correct=False,
+                              subcategory="infra_error", answer=tr.answer,
+                              judge_notes=[f"not scored: provider error ({tr.error[:120]})"])
         res = CaseResult(case_id=case.id, kind=case.kind, split=case.split, passed=False,
                          refusal_correct=(tr.refused == case.should_refuse), answer=tr.answer)
         retrieved_docs = {r["doc"] for r in tr.retrieved}

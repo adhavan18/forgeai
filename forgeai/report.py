@@ -167,6 +167,12 @@ def build_report(req: Requirements, defn: AgentDefinition, opt: dict, audit: dic
     if any(c.source == "assumed" for c in req.clarifications):
         cav.append(f"{sum(c.source == 'assumed' for c in req.clarifications)} intake question(s) were answered by default "
                    "assumptions, not by the requester.")
+    if fa.get("infra_errors"):
+        cav.append(f"{fa['infra_errors']} case(s) were not scored because the model provider failed (quota/outage). "
+                   "they are excluded from every rate above rather than counted as agent failures.")
+    if manifest.get("failovers"):
+        cav.append("a role switched models mid-run after a provider quota ran out: " + "; ".join(manifest["failovers"])
+                   + ". scores before and after the switch come from different models.")
     if any(p["status"] == "rejected_leak" for p in opt["patches"]):
         cav.append("the optimizer tried to write test answers into the prompt at least once; the leak guard caught it, "
                    "but that is exactly the kind of overfitting to watch for.")

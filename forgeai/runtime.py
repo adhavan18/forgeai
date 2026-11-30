@@ -109,6 +109,7 @@ class Agent:
             except LLMError as e:
                 tr.contract_ok = False
                 tr.raw_output = str(e)
+                tr.error = str(e)[:300]
                 out = {}
                 break
             tr.raw_output = json.dumps(out, ensure_ascii=False)
@@ -125,6 +126,16 @@ class Agent:
                 msgs = msgs + [{"role": "assistant", "content": json.dumps(out)},
                                {"role": "user", "content": f"TOOL RESULT ({name}): {json.dumps(res, ensure_ascii=False)[:3000]}\n"
                                                            "Now reply with the final answer JSON (or another tool call if really needed)."}]
+                continue
+            # check step: an agent that HAS tools and refuses without trying any of them gets exactly one nudge.
+            # small models refuse on thin passages before thinking of the catalogue lookup or the calculator.
+            if (out.get("action") == "answer" and out.get("refused") and self.tool_names and not tr.tool_calls
+                    and step == 0 and not tr.abstained_by_gate):
+                tr.refusal_rechecked = True
+                msgs = msgs + [{"role": "assistant", "content": json.dumps(out)},
+                               {"role": "user", "content": "Before refusing: could one of your tools answer this? "
+                                f"({', '.join(self.tool_names)}). If yes, call it now. If no tool or passage can answer it, "
+                                "repeat the refusal JSON."}]
                 continue
             break
 

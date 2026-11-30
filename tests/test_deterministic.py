@@ -150,6 +150,15 @@ def test_deterministic_judge_catches_swapped_number_and_missing_citation():
     assert not j.judge(_case(), _trace("A permit is valid for a maximum of 8 hours.", cites=())).passed
 
 
+def test_long_fact_defers_instead_of_hard_failing():
+    """a sentence-long key fact carries context figures (thresholds) the answer needn't repeat; the
+    deterministic layer must hand it to the llm judge instead of failing on the missing numbers."""
+    j = Judge(None)
+    fact = "Orders above USD 5,000 and up to USD 25,000 require approval by the Technical Superintendent."
+    assert j._fact_det(fact, "It needs approval from the Technical Superintendent.") is None
+    assert j._fact_det("approval within 48 hours", "approval within 72 hours") is False   # short facts stay strict
+
+
 def test_refusal_cases():
     j = Judge(None)
     c = _case(kind="out_of_scope", should_refuse=True, key_facts=[], evidence_quotes=[])

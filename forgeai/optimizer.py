@@ -57,7 +57,8 @@ def evaluate(defn: AgentDefinition, cases: list[EvalCase], agent_llm: LLM, judge
 
 
 def scorecard(rows: list[tuple[EvalCase, AgentTrace, CaseResult]], iteration: int, label: str, split: str) -> Scorecard:
-    res = [r for _, _, r in rows]
+    infra = sum(r.subcategory == "infra_error" for _, _, r in rows)
+    res = [r for _, _, r in rows if r.subcategory != "infra_error"]     # outages are not measurements
     n, k = len(res), sum(r.passed for r in res)
     by_kind: dict[str, dict[str, float]] = {}
     for r in res:
@@ -79,6 +80,7 @@ def scorecard(rows: list[tuple[EvalCase, AgentTrace, CaseResult]], iteration: in
         refusal_accuracy=round(sum(r.refusal_correct for r in res) / n, 3) if n else 0,
         mean_fact_recall=round(sum(r.fact_recall for r in answerable) / len(answerable), 3) if answerable else 0,
         retrieval_recall=round(sum(hits) / len(hits), 3) if hits else 0,
+        infra_errors=infra,
     )
 
 
@@ -192,7 +194,7 @@ def propose(defn: AgentDefinition, rows, it: int, llm: LLM, base_dir: Path, all_
             tried: set[str], log: Callable[[str], None]) -> tuple[AgentDefinition, list[Patch]]:
     d = defn.model_copy(deep=True)
     patches: list[Patch] = []
-    fails = [(c, tr, r) for c, tr, r in rows if not r.passed]
+    fails = [(c, tr, r) for c, tr, r in rows if not r.passed and r.subcategory != "infra_error"]
     groups: dict[str, list] = {}
     for f in fails:
         groups.setdefault(f[2].category or "prompt_defect", []).append(f)
@@ -318,8 +320,10 @@ def optimize(defn: AgentDefinition, cases: list[EvalCase], agent_llm: LLM, judge
         except BudgetExceeded as e:
             stop_reason = f"budget: {e}"
             break
-        old = {c.id: r.passed for c, _, r in rows}
-        new = {c.id: r.passed for c, _, r in new_rows}
+        # cases where either version hit a provider error say nothing about the patch
+        bad = {c.id for c, _, r in rows + new_rows if r.subcategory == "infra_error"}
+        old = {c.id: r.passed for c, _, r in rows if c.id not in bad}
+        new = {c.id: r.passed for c, _, r in new_rows if c.id not in bad}
         fixed = [k for k in new if new[k] and not old[k]]
         broke = [k for k in new if old[k] and not new[k]]
         # compare against the last KEPT version, never against a rolled-back candidate's score

@@ -157,6 +157,8 @@ class AgentTrace(BaseModel):
     citations: list[str] = Field(default_factory=list)
     refused: bool = False
     abstained_by_gate: bool = False
+    refusal_rechecked: bool = False     # refused without tools on step 1, got one nudge to try them
+    error: str = ""                     # provider/infra failure: the agent never actually answered
     contract_ok: bool = True
     firewall_removed: list[str] = Field(default_factory=list)
     steps: int = 0
@@ -199,6 +201,7 @@ class Scorecard(BaseModel):
     refusal_accuracy: float = 0.0
     mean_fact_recall: float = 0.0
     retrieval_recall: float = 0.0
+    infra_errors: int = 0               # cases excluded because the provider failed, not the agent
 
 
 class Patch(BaseModel):

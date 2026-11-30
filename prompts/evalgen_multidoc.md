@@ -16,6 +16,9 @@ PASSAGE B [{{id_b}}] from "{{doc_b}}":
 If the two passages genuinely relate (same process, same item, a rule plus its exception, a policy plus a form...),
 write a question that needs a fact from each. If they do not relate, return {"related": false}.
 
+Key facts must be ATOMIC: at most 10 words each, only the part that answers the question (e.g. "Technical
+Superintendent approves", "5% discount"), not the whole rule with its thresholds.
+
 Return JSON:
 {"related": true, "question": "...",
  "key_facts": ["fact from A", "fact from B"],

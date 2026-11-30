@@ -125,6 +125,8 @@ def run_factory(brief_path: Path, docs_dir: Path, out: Path, *, answers: Optiona
     # 7. report ------------------------------------------------------------------------
     usage = USAGE.as_dict()
     _w(out / "usage.json", usage)
+    manifest["failovers"] = builder.failovers + agent_llm.failovers + judge_llm.failovers
+    manifest["models_final"] = {"builder": builder.spec, "agent": agent_llm.spec, "judge": judge_llm.spec}
     manifest["finished"] = dt.datetime.now().isoformat(timespec="seconds")
     manifest["wall_seconds"] = round(time.time() - t0, 1)
     _w(out / "run_manifest.json", manifest)

@@ -46,10 +46,19 @@ PREFERRED = {
     "groq": {"agent": ["openai/gpt-oss-20b", "llama-3.1-8b-instant"],
              "builder": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
              "judge": ["qwen/qwen3.8-27b", "qwen/qwen3-32b", "openai/gpt-oss-120b"]},
-    "cerebras": {"agent": ["llama3.1-8b"], "judge": ["qwen-3-32b", "gpt-oss-120b"]},
+    "cerebras": {"agent": ["qwen-3.8-27b", "llama3.1-8b", "gpt-oss-120b"],
+                 "builder": ["gpt-oss-120b", "qwen-3.8-27b"],
+                 "judge": ["gpt-oss-120b", "qwen-3.8-27b"]},
     "ollama": {"agent": ["qwen2.5:3b-instruct", "qwen2.5:7b-instruct"], "judge": ["llama3.2:3b", "llama3.1:8b"]},
     "openrouter": {"agent": ["meta-llama/llama-3.1-8b-instruct"], "judge": ["qwen/qwen-2.5-7b-instruct"]},
-    "gemini": {"agent": ["gemma-3-12b-it"], "judge": ["gemma-3-27b-it"]},
+    "gemini": {"agent": ["gemma-4-26b-a4b-it", "gemma-3-12b-it"], "builder": ["gemma-4-31b-it", "gemma-4-26b-a4b-it"],
+               "judge": ["gemma-4-31b-it", "gemma-4-26b-a4b-it"]},
+}
+# which provider each role tries first. agent (qwen) and judge (gpt-oss) come from different model families.
+ROLE_ORDER = {
+    "agent": ["cerebras", "groq", "gemini", "openrouter", "ollama"],
+    "builder": ["groq", "cerebras", "gemini", "openrouter", "ollama"],
+    "judge": ["cerebras", "groq", "gemini", "openrouter", "ollama"],
 }
 
 T = TypeVar("T", bound=BaseModel)
@@ -61,6 +70,10 @@ class BudgetExceeded(RuntimeError):
 
 class LLMError(RuntimeError):
     pass
+
+
+class QuotaExhausted(LLMError):
+    """a provider's daily quota is gone for this model; the role should fail over to its next model."""
 
 
 @dataclass
@@ -141,25 +154,36 @@ def _list_models(provider: str) -> list[str]:
         return []
 
 
-def resolve_role(role: str) -> str:
-    """FORGE_<ROLE>_MODEL wins; otherwise pick from the first available provider."""
-    env = os.getenv(f"FORGE_{role.upper()}_MODEL")
-    if env:
-        return env
-    order = [p for p in ("groq", "cerebras", "openrouter", "gemini", "ollama") if p in available_providers()]
-    if not order:
-        raise LLMError("no llm provider available: start ollama or put an api key in .env (see README)")
-    for p in order:
+_CHAINS: dict[str, list[str]] = {}
+
+
+def resolve_chain(role: str) -> list[str]:
+    """ranked list of models for a role, across every configured provider. FORGE_<ROLE>_MODEL (comma list
+    allowed) goes first. local ollama is only used when nothing hosted is configured: on a laptop cpu it's
+    minutes per answer, fine for offline use, not for a full factory run."""
+    if role in _CHAINS:
+        return _CHAINS[role]
+    chain = [s.strip() for s in os.getenv(f"FORGE_{role.upper()}_MODEL", "").split(",") if s.strip()]
+    avail = available_providers()
+    hosted = [p for p in ROLE_ORDER.get(role, ROLE_ORDER["agent"]) if p in avail and p != "ollama"]
+    for p in hosted or (["ollama"] if "ollama" in avail else []):
         models = _list_models(p)
         pref_role = role if role in PREFERRED[p] else ("agent" if role == "builder" else "judge")
-        for m in PREFERRED[p][pref_role]:
-            if not models or m in models:
-                return f"{p}:{m}"
-    p = order[0]
-    return f"{p}:{PREFERRED[p]['agent' if role != 'judge' else 'judge'][0]}"
+        picks = [m for m in PREFERRED[p][pref_role] if not models or m in models][:2]
+        chain += [f"{p}:{m}" for m in picks if f"{p}:{m}" not in chain]
+    if not chain:
+        raise LLMError("no llm provider available: start ollama or put an api key in .env (see README)")
+    _CHAINS[role] = chain
+    return chain
 
 
-_TPM = int(os.getenv("FORGE_TPM", "7200"))       # stay a bit under groq's free 8k tokens/minute per model
+def resolve_role(role: str) -> str:
+    return resolve_chain(role)[0]
+
+
+# free-tier tokens/minute per model, with a little headroom. FORGE_TPM overrides all of them.
+_TPM_BY_PROVIDER = {"groq": 7200, "cerebras": 54000, "gemini": 13500, "openrouter": 30000}
+_TPM = int(os.getenv("FORGE_TPM", "0"))
 _WINDOW: dict[str, list[list]] = {}
 _WLOCK = threading.Lock()
 
@@ -171,6 +195,7 @@ def _throttle(spec: str, tokens: int) -> Optional[list]:
     correction the limiter wasted ~50% of the quota)."""
     if spec.startswith("ollama:"):
         return None
+    limit = _TPM or _TPM_BY_PROVIDER.get(spec.split(":", 1)[0], 7200)
     # monotonic clock on purpose: with time.time() a wall-clock jump backwards (laptop sleep + time sync)
     # turned "wait a few seconds" into "wait for hours" and froze a whole run. waits are also capped.
     while True:
@@ -178,7 +203,7 @@ def _throttle(spec: str, tokens: int) -> Optional[list]:
             now = time.monotonic()
             win = [e for e in _WINDOW.get(spec, []) if 0 <= now - e[0] < 60]
             used = sum(e[1] for e in win)
-            if used + tokens <= _TPM or not win:
+            if used + tokens <= limit or not win:
                 entry = [now, tokens]
                 win.append(entry)
                 _WINDOW[spec] = win
@@ -218,12 +243,31 @@ class LLM:
 
     def __init__(self, role: str, spec: Optional[str] = None):
         self.role = role
-        self.spec = spec or resolve_role(role)
-        self.provider, self.model = _parse_spec(self.spec)
+        self.chain = [spec] if spec else list(resolve_chain(role))
+        self._lock = threading.Lock()
+        self.client = httpx.Client(timeout=httpx.Timeout(300.0, connect=10.0))
+        self.failovers: list[str] = []
+        self._bind(self.chain[0])
+
+    def _bind(self, spec: str) -> None:
+        self.spec = spec
+        self.provider, self.model = _parse_spec(spec)
         base, key = PROVIDERS[self.provider]
         self.base = base
         self.headers = {"Authorization": f"Bearer {os.getenv(key)}"} if key else {}
-        self.client = httpx.Client(timeout=httpx.Timeout(300.0, connect=10.0))
+
+    def _fail_over(self, failed: str, why: str) -> bool:
+        """move this role to the next model in its chain. returns False when the chain is used up."""
+        with self._lock:
+            if self.spec != failed:          # another worker thread already moved on
+                return True
+            i = self.chain.index(failed) if failed in self.chain else len(self.chain)
+            if i + 1 >= len(self.chain):
+                return False
+            self._bind(self.chain[i + 1])
+            self.failovers.append(f"{failed} -> {self.spec} ({why[:80]})")
+            print(f"[llm] {self.role}: {failed} exhausted, failing over to {self.spec}", flush=True)
+            return True
 
     def __repr__(self) -> str:
         return f"LLM({self.role}={self.spec})"
@@ -251,14 +295,27 @@ class LLM:
                                 "max_tokens": max_tokens}
         if self.provider in ("ollama", "openrouter", "groq", "cerebras"):
             body["seed"] = seed
+        if self.provider == "cerebras":
+            body["max_completion_tokens"] = body.pop("max_tokens")
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        if self.provider == "groq" and "gpt-oss" in self.model:
+        if self.provider in ("groq", "cerebras") and "gpt-oss" in self.model:
             body["reasoning_effort"] = "low"
+        elif self.provider == "cerebras" and "qwen" in self.model:
+            messages = [dict(m) for m in messages]
+            messages[-1]["content"] = messages[-1]["content"] + "\n/no_think"   # qwen3 switch: answer directly
+            body["messages"] = messages
         elif self.provider == "groq" and "qwen3" in self.model:
             body["reasoning_effort"] = "none"       # judge: no hidden chain of thought, just the verdict
         t0 = time.time()
-        data = self._post(body)
+        spec_used = self.spec
+        try:
+            data = self._post(body)
+        except QuotaExhausted as e:
+            if self._fail_over(spec_used, str(e)):
+                return self.chat(messages, stage=stage, temperature=temperature, json_mode=json_mode,
+                                 max_tokens=max_tokens, seed=seed)
+            raise
         dt = time.time() - t0
         text = (data["choices"][0]["message"].get("content") or "")
         text = _THINK.sub("", text).strip().translate(_UNI)
@@ -321,8 +378,9 @@ class LLM:
                 m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", r.text)
                 if m:
                     wait = max(wait, int(m.group(1) or 0) * 60 + float(m.group(2)))
-                if "tokens per day" in r.text or "requests per day" in r.text:
-                    raise LLMError(f"{self.spec}: daily quota exhausted: {r.text[:200]}")
+                low = r.text.lower()
+                if any(s in low for s in ("tokens per day", "requests per day", "perday", "per day", "daily")):
+                    raise QuotaExhausted(f"{self.spec}: daily quota exhausted: {r.text[:200]}")
                 time.sleep(min(wait + 1.0, 120))
                 delay = min(delay * 1.5, 30)
                 continue

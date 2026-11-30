@@ -17,7 +17,9 @@ If the passage has nothing suitable for this type, write a "figure" question ins
 
 Write {{n}} question(s) a real user from this audience would ask that THIS passage answers. For each, give:
 - "question": natural wording, the way the user would type it (do not copy the passage's phrasing)
-- "key_facts": 1-3 short facts the correct answer MUST contain (numbers, durations, names, conditions)
+- "key_facts": 1-3 ATOMIC facts the correct answer must contain, each at most 10 words, only the part that answers
+  the question (e.g. "within 24 hours", "Master and Chief Engineer approve"). Do not put thresholds, conditions or
+  background into a key fact unless the question asks about them.
 - "evidence_quote": the exact sentence(s) from the passage that contain those facts, copied VERBATIM
 
 Every key fact must be literally supported by the evidence quote. Your quotes will be checked mechanically.
